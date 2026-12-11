@@ -17,6 +17,10 @@ import {
   findUserByUserId,
   findActiveStaff,
   findActiveSupportEngineer,
+  findSupportEngineers,
+  updateTechnicianProfile,
+  updateTechnicianAvailability,
+  VALID_AVAILABILITY_STATUSES,
   createUser,
   toPublicUser
 } from "./userRepository.js";
@@ -575,6 +579,189 @@ const authorizeRoles = (...allowedRoles) => (req, res, next) => {
 
   next();
 };
+
+
+// --------------------------------------------------
+// TECHNICIAN PROFILE AND AVAILABILITY APIs
+// --------------------------------------------------
+
+const normalizeTechnicianSkills = (skills) => {
+  if (!Array.isArray(skills) || skills.length > 30) return null;
+
+  const normalized = skills
+    .filter((skill) => typeof skill === "string")
+    .map((skill) => skill.trim())
+    .filter(Boolean);
+
+  if (normalized.length !== skills.length || normalized.some((skill) => skill.length > 50)) {
+    return null;
+  }
+
+  return [...new Set(normalized)];
+};
+
+// Admin: view all support engineers and their current active workload.
+app.get(
+  "/api/admin/technicians",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const [technicians, ticketScan] = await Promise.all([
+        findSupportEngineers(),
+        dynamoDB.send(new ScanCommand({ TableName: TABLE_NAME }))
+      ]);
+
+      const activeStatuses = new Set(["Open", "In Progress", "Waiting for User"]);
+      const workloadByEmail = new Map();
+
+      for (const item of ticketScan.Items || []) {
+        if (!isTicketRecord(item) || !activeStatuses.has(item.status)) continue;
+        const assignedEmail = String(item.assignedTo || "").trim().toLowerCase();
+        if (!assignedEmail) continue;
+        workloadByEmail.set(
+          assignedEmail,
+          (workloadByEmail.get(assignedEmail) || 0) + 1
+        );
+      }
+
+      const data = technicians.map((technician) => ({
+        ...toPublicUser(technician),
+        activeAssignedTickets:
+          workloadByEmail.get(String(technician.email).toLowerCase()) || 0
+      }));
+
+      return res.status(200).json({ success: true, count: data.length, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// Admin: update a technician's skills, department and workload capacity.
+app.put(
+  "/api/admin/technicians/:userId/profile",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const { skills, supportDepartment, maxActiveTickets } = req.body ?? {};
+      const normalizedSkills = normalizeTechnicianSkills(skills);
+      const normalizedDepartment =
+        typeof supportDepartment === "string" ? supportDepartment.trim() : "";
+
+      if (!normalizedSkills) {
+        return res.status(400).json({
+          success: false,
+          message: "Skills must be an array of up to 30 strings, each no longer than 50 characters."
+        });
+      }
+
+      if (!normalizedDepartment || normalizedDepartment.length > 80) {
+        return res.status(400).json({
+          success: false,
+          message: "Support department is required and must not exceed 80 characters."
+        });
+      }
+
+      if (!Number.isSafeInteger(maxActiveTickets) || maxActiveTickets < 1 || maxActiveTickets > 50) {
+        return res.status(400).json({
+          success: false,
+          message: "Maximum active tickets must be a whole number between 1 and 50."
+        });
+      }
+
+      const updated = await updateTechnicianProfile(req.params.userId, {
+        skills: normalizedSkills,
+        supportDepartment: normalizedDepartment,
+        maxActiveTickets
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: "Technician profile updated.",
+        data: toPublicUser(updated)
+      });
+    } catch (error) {
+      if (error.code === "TECHNICIAN_NOT_FOUND") {
+        return res.status(404).json({ success: false, message: error.message });
+      }
+      next(error);
+    }
+  }
+);
+
+// Admin: set any technician's availability.
+app.patch(
+  "/api/admin/technicians/:userId/availability",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const { availabilityStatus } = req.body ?? {};
+      if (!VALID_AVAILABILITY_STATUSES.includes(availabilityStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `Availability must be one of: ${VALID_AVAILABILITY_STATUSES.join(", ")}.`
+        });
+      }
+
+      const updated = await updateTechnicianAvailability(
+        req.params.userId,
+        availabilityStatus
+      );
+      return res.status(200).json({
+        success: true,
+        message: "Technician availability updated.",
+        data: toPublicUser(updated)
+      });
+    } catch (error) {
+      if (error.code === "TECHNICIAN_NOT_FOUND") {
+        return res.status(404).json({ success: false, message: error.message });
+      }
+      next(error);
+    }
+  }
+);
+
+// Support engineer: read their own technician profile.
+app.get(
+  "/api/technicians/me",
+  authenticateToken,
+  authorizeRoles("SUPPORT_ENGINEER"),
+  (req, res) => res.status(200).json({ success: true, data: req.user })
+);
+
+// Support engineer: update only their own availability.
+// The user ID is taken from the authenticated JWT session, never from the request body.
+app.patch(
+  "/api/technicians/me/availability",
+  authenticateToken,
+  authorizeRoles("SUPPORT_ENGINEER"),
+  async (req, res, next) => {
+    try {
+      const { availabilityStatus } = req.body ?? {};
+      if (!VALID_AVAILABILITY_STATUSES.includes(availabilityStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `Availability must be one of: ${VALID_AVAILABILITY_STATUSES.join(", ")}.`
+        });
+      }
+
+      const updated = await updateTechnicianAvailability(req.user.id, availabilityStatus);
+      return res.status(200).json({
+        success: true,
+        message: "Your availability has been updated.",
+        data: toPublicUser(updated)
+      });
+    } catch (error) {
+      if (error.code === "TECHNICIAN_NOT_FOUND") {
+        return res.status(404).json({ success: false, message: error.message });
+      }
+      next(error);
+    }
+  }
+);
 
 // --------------------------------------------------
 // TICKET ACCESS CONTROL

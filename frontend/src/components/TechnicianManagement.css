@@ -1,0 +1,193 @@
+.technician-page { display: flex; flex-direction: column; gap: 20px; }
+.technician-page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.technician-page-heading h2 { margin: 4px 0 6px; color: var(--text-primary, #172033); font-size: 25px; }
+.technician-page-heading p { margin: 0; color: var(--text-secondary, #64748b); }
+.technician-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #6479d8 !important; }
+.technician-refresh, .technician-card-footer button { border: 0; border-radius: 9px; background: #405bd8; color: white; padding: 10px 15px; font-weight: 700; cursor: pointer; }
+.technician-refresh:hover, .technician-card-footer button:hover { background: #3048bd; }
+.technician-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.technician-card, .technician-empty { background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 15px; padding: 20px; box-shadow: 0 5px 20px rgba(15, 23, 42, .04); color: var(--text-primary, #172033); }
+.technician-card-top { display: flex; align-items: center; gap: 12px; }
+.technician-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; display: grid; place-items: center; background: #e9edff; color: #405bd8; font-weight: 800; font-size: 18px; }
+.technician-identity { min-width: 0; flex: 1; }
+.technician-identity h3 { margin: 0 0 4px; font-size: 16px; }
+.technician-identity p { margin: 0; color: var(--text-secondary, #64748b); font-size: 12px; overflow-wrap: anywhere; }
+.technician-status { border-radius: 20px; padding: 6px 9px; font-size: 10px; font-weight: 800; white-space: nowrap; }
+.status-available { color: #087443; background: #dcfce7; }
+.status-busy { color: #98520b; background: #fef3c7; }
+.status-unavailable { color: #64748b; background: #e2e8f0; }
+.technician-workload { margin: 20px 0; }
+.technician-workload-label { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 8px; }
+.technician-workload-label span, .technician-workload small { color: var(--text-secondary, #64748b); }
+.technician-progress-track { height: 7px; overflow: hidden; background: var(--border, #e2e8f0); border-radius: 99px; }
+.technician-progress-track span { display: block; height: 100%; border-radius: inherit; background: #526be0; }
+.technician-workload small { display: block; margin-top: 7px; font-size: 11px; }
+.technician-workload .technician-over-capacity { color: #b45309; }
+.technician-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.technician-fields label, .technician-own-availability { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; }
+.technician-fields label:first-child { grid-column: 1 / -1; }
+.technician-fields label span { color: var(--text-secondary, #64748b); font-size: 10px; font-weight: 400; }
+.technician-fields input, .technician-fields select, .technician-own-availability select { width: 100%; min-width: 0; border: 1px solid var(--border, #cbd5e1); border-radius: 8px; background: var(--surface, #fff); color: var(--text-primary, #172033); padding: 10px; font: inherit; font-weight: 400; }
+.technician-card-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--border, #e2e8f0); margin-top: 18px; padding-top: 15px; }
+.technician-card-footer span { color: var(--text-secondary, #64748b); font-size: 11px; }
+.technician-card-footer button:disabled { opacity: .6; cursor: wait; }
+.technician-own-card { max-width: 620px; }
+.technician-own-details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0; }
+.technician-own-details div { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 9px; background: var(--surface-muted, #f8fafc); }
+.technician-own-details span, .technician-help-text { color: var(--text-secondary, #64748b); font-size: 11px; }
+.technician-own-details strong { font-size: 13px; overflow-wrap: anywhere; }
+.technician-own-availability { max-width: 260px; }
+.technician-help-text { margin: 14px 0 0; line-height: 1.5; }
+.technician-alert { padding: 12px 14px; border-radius: 9px; font-size: 13px; }
+.technician-alert-error { color: #991b1b; background: #fee2e2; }
+.technician-alert-success { color: #166534; background: #dcfce7; }
+.technician-empty { text-align: center; padding: 40px 20px; }
+.technician-empty h3 { margin: 0 0 8px; }
+.technician-empty p { color: var(--text-secondary, #64748b); margin: 0; }
+@media (max-width: 560px) { .technician-page-heading { align-items: flex-start; flex-direction: column; } .technician-fields { grid-template-columns: 1fr; } .technician-fields label:first-child { grid-column: auto; } .technician-own-details { grid-template-columns: 1fr; } .technician-card-top { flex-wrap: wrap; } }
+
+/* ==========================================
+   RESOLVEIT - TECHNICIAN MANAGEMENT
+   MOBILE RESPONSIVE IMPROVEMENTS
+========================================== */
+
+/* Tablet */
+@media (max-width: 900px) {
+  .technician-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .technician-card {
+    min-width: 0;
+  }
+}
+
+/* Mobile */
+@media (max-width: 560px) {
+  .technician-page {
+    width: 100%;
+    min-width: 0;
+    gap: 16px;
+  }
+
+  .technician-page-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .technician-page-heading h2 {
+    font-size: 21px;
+    line-height: 1.3;
+  }
+
+  .technician-page-heading p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .technician-refresh {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .technician-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .technician-card {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+    border-radius: 12px;
+  }
+
+  .technician-card-top {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .technician-identity {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+
+  .technician-status {
+    margin-left: auto;
+  }
+
+  .technician-workload-label {
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+
+  .technician-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  .technician-fields label,
+  .technician-fields label:first-child {
+    grid-column: auto;
+    min-width: 0;
+  }
+
+  .technician-fields input,
+  .technician-fields select,
+  .technician-own-availability select {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .technician-card-footer {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .technician-card-footer button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .technician-own-card {
+    max-width: 100%;
+  }
+
+  .technician-own-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin: 18px 0;
+  }
+
+  .technician-own-availability {
+    max-width: 100%;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 380px) {
+  .technician-card {
+    padding: 12px;
+  }
+
+  .technician-avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .technician-identity h3 {
+    font-size: 14px;
+  }
+
+  .technician-status {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+
+  .technician-card-footer button {
+    font-size: 13px;
+  }
+}

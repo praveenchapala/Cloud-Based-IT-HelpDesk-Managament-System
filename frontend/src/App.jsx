@@ -2,6 +2,7 @@ import ThemeToggle from "./components/ThemeToggle";
 import ResolveBot from "./components/ResolveBot";
 import SlaBadge from "./components/SlaBadge";
 import IncidentCommandCenter from "./components/IncidentCommandCenter";
+import TechnicianManagement from "./components/TechnicianManagement";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -604,7 +605,9 @@ function App() {
           ? "Ticket details"
           : activePage === "Incidents"
             ? "Incident Command Center"
-            : "Dashboard";
+            : activePage === "Technicians"
+              ? "Technician management"
+              : "Dashboard";
 
   return (
     <div className="app-shell">
@@ -671,6 +674,16 @@ function App() {
             >
               <AlertCircle size={19} />
               <span>Incidents</span>
+            </button>
+          )}
+
+          {(isAdmin || isSupportEngineer) && (
+            <button
+              className={`nav-link ${activePage === "Technicians" ? "active" : ""}`}
+              onClick={() => navigate("Technicians")}
+            >
+              <Users size={19} />
+              <span>{isAdmin ? "Technicians" : "My availability"}</span>
             </button>
           )}
         </nav>
@@ -943,6 +956,10 @@ function App() {
 
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
             <IncidentCommandCenter isAdmin={isAdmin} />
+          )}
+
+          {activePage === "Technicians" && (isAdmin || isSupportEngineer) && (
+            <TechnicianManagement role={user?.role} user={user} />
           )}
 
           {activePage === "Create Ticket" && (
