@@ -1,6 +1,11 @@
 import ThemeToggle from "./components/ThemeToggle";
 import ResolveBot from "./components/ResolveBot";
 import SlaBadge from "./components/SlaBadge";
+import AppLoader from "./components/loaders/AppLoader";
+import TicketLoader from "./components/loaders/TicketLoader";
+import TicketSkeleton from "./components/loaders/TicketSkeleton";
+import TicketSubmitLoader from "./components/loaders/TicketSubmitLoader";
+import StatusTransition from "./components/loaders/StatusTransition";
 import IncidentCommandCenter from "./components/IncidentCommandCenter";
 import TechnicianManagement from "./components/TechnicianManagement";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -141,6 +146,7 @@ function App() {
 
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedTickets, setHasLoadedTickets] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -187,6 +193,7 @@ function App() {
       );
     } finally {
       setLoading(false);
+      setHasLoadedTickets(true);
     }
   }
 
@@ -611,6 +618,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <AppLoader visible={loading && !hasLoadedTickets} />
       {mobileMenuOpen && (
         <button
           className="mobile-overlay"
@@ -1150,7 +1158,7 @@ function DashboardPage({
           </div>
 
           {loading ? (
-            <div className="chart-placeholder">Loading chart...</div>
+            <TicketLoader message="Preparing ticket analytics..." />
           ) : (
             <div className="chart-container">
               <ResponsiveContainer width="100%" height="100%">
@@ -1445,7 +1453,7 @@ function TicketTable({
   canUpdateStatus = false,
 }) {
   if (loading) {
-    return <div className="table-message">Loading support tickets...</div>;
+    return <TicketSkeleton compact={compact} />;
   }
 
   if (!tickets.length) {
@@ -1494,6 +1502,7 @@ function TicketTable({
                   {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
                 </select>
               )}
+              {updatingTicketId === ticket.id && <StatusTransition />}
               {showAdminActions && onAssign && (
                 <button type="button" className="button-secondary" onClick={() => onAssign(ticket)}>
                   {ticket.assignedTo ? "Reassign" : "Assign"}
@@ -1590,6 +1599,7 @@ function TicketTable({
                 ) : (
                   <StatusBadge status={ticket.status} />
                 )}
+                {updatingTicketId === ticket.id && <StatusTransition />}
               </td>
               <td className="ticket-sla-cell">
                 <SlaBadge ticket={ticket} compact />
@@ -1765,7 +1775,7 @@ const visibleActivities = showAllActivities
             </div>
 
             {activitiesLoading ? (
-              <div className="table-message">Loading ticket activity...</div>
+              <TicketLoader message="Loading ticket activity..." />
             ) : activitiesError ? (
               <div className="alert alert-error" role="alert" style={{ marginTop: 12 }}>
                 <AlertCircle size={16} />
@@ -1863,7 +1873,11 @@ const visibleActivities = showAllActivities
                   >
                     {statusOptions.map((option) => <option key={option} value={option}>{option}</option>)}
                   </select>
-                  {updatingTicketId === ticket.id && <span className="control-hint">Saving status...</span>}
+                  {updatingTicketId === ticket.id && (
+                    <span className="control-hint">
+                      <StatusTransition /> Saving status...
+                    </span>
+                  )}
                 </>
               ) : (
                 <StatusBadge status={status} />
@@ -2072,10 +2086,7 @@ function CreateTicketPage({
             disabled={submitting}
           >
             {submitting ? (
-              <>
-                <RefreshCw size={16} className="spin" />
-                Submitting...
-              </>
+              <TicketSubmitLoader />
             ) : (
               <>
                 <Send size={16} />

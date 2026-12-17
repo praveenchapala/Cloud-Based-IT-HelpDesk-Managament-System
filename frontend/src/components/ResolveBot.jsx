@@ -1,6 +1,8 @@
+
 import { useEffect, useRef, useState } from "react";
-import { Bot, LoaderCircle, MessageCircle, Send, Trash2, X } from "lucide-react";
+import { Bot, MessageCircle, Send, Trash2, X } from "lucide-react";
 import { sendChatMessage } from "../services/api";
+import ResolveBotTyping from "./loaders/ResolveBotTyping";
 import "./ResolveBot.css";
 
 const INITIAL_MESSAGE = {
@@ -16,6 +18,7 @@ export default function ResolveBot() {
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+
   const messageListRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -25,12 +28,14 @@ export default function ResolveBot() {
         top: messageListRef.current.scrollHeight,
         behavior: "smooth",
       });
+
       inputRef.current?.focus();
     }
   }, [isOpen, messages, isSending]);
 
   async function handleSubmit(event) {
     event.preventDefault();
+
     const message = input.trim();
 
     if (!message || isSending) return;
@@ -40,8 +45,12 @@ export default function ResolveBot() {
       role: "user",
       content: message,
     };
+
     const previousMessages = messages
-      .filter((item) => item.role === "user" || item.role === "assistant")
+      .filter(
+        (item) =>
+          item.role === "user" || item.role === "assistant"
+      )
       .slice(-10)
       .map(({ role, content }) => ({ role, content }));
 
@@ -59,10 +68,17 @@ export default function ResolveBot() {
             item.content !== INITIAL_MESSAGE.content
         ),
       });
+
       const answer = response?.data?.answer;
 
-      if (!response?.success || typeof answer !== "string" || !answer.trim()) {
-        throw new Error("ResolveBot returned an unexpected response.");
+      if (
+        !response?.success ||
+        typeof answer !== "string" ||
+        !answer.trim()
+      ) {
+        throw new Error(
+          "ResolveBot returned an unexpected response."
+        );
       }
 
       setMessages((current) => [
@@ -86,6 +102,7 @@ export default function ResolveBot() {
 
   function clearConversation() {
     if (isSending) return;
+
     setMessages([INITIAL_MESSAGE]);
     setError("");
   }
@@ -104,14 +121,16 @@ export default function ResolveBot() {
               <span className="resolvebot-avatar">
                 <Bot size={20} />
               </span>
+
               <div>
                 <h2 id="resolvebot-title">ResolveBot</h2>
                 <p>
-                  <span className="resolvebot-online-dot" /> IT support
-                  assistant
+                  <span className="resolvebot-online-dot" />
+                  IT support assistant
                 </p>
               </div>
             </div>
+
             <div className="resolvebot-header-actions">
               <button
                 type="button"
@@ -122,6 +141,7 @@ export default function ResolveBot() {
               >
                 <Trash2 size={17} />
               </button>
+
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
@@ -147,22 +167,26 @@ export default function ResolveBot() {
                     <Bot size={15} />
                   </span>
                 )}
+
                 <div className={`resolvebot-message ${item.role}`}>
                   <p>{item.content}</p>
                 </div>
               </div>
             ))}
+
+            {/* ResolveBot typing animation */}
             {isSending && (
               <div className="resolvebot-message-row assistant">
                 <span className="resolvebot-message-avatar">
                   <Bot size={15} />
                 </span>
-                <div className="resolvebot-message assistant resolvebot-typing">
-                  <LoaderCircle size={16} className="resolvebot-spinner" />
-                  <span>Thinking...</span>
+
+                <div className="resolvebot-message assistant">
+                  <ResolveBotTyping />
                 </div>
               </div>
             )}
+
             {error && (
               <p className="resolvebot-error" role="alert">
                 {error}
@@ -170,17 +194,29 @@ export default function ResolveBot() {
             )}
           </div>
 
-          <form className="resolvebot-composer" onSubmit={handleSubmit}>
-            <label className="resolvebot-sr-only" htmlFor="resolvebot-input">
+          <form
+            className="resolvebot-composer"
+            onSubmit={handleSubmit}
+          >
+            <label
+              className="resolvebot-sr-only"
+              htmlFor="resolvebot-input"
+            >
               Message ResolveBot
             </label>
+
             <textarea
               id="resolvebot-input"
               ref={inputRef}
               value={input}
-              onChange={(event) => setInput(event.target.value)}
+              onChange={(event) =>
+                setInput(event.target.value)
+              }
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey) {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey
+                ) {
                   event.preventDefault();
                   event.currentTarget.form?.requestSubmit();
                 }
@@ -190,6 +226,7 @@ export default function ResolveBot() {
               rows={2}
               disabled={isSending}
             />
+
             <button
               type="submit"
               disabled={!input.trim() || isSending}
@@ -198,22 +235,31 @@ export default function ResolveBot() {
               <Send size={17} />
             </button>
           </form>
+
           <p className="resolvebot-disclaimer">
-            AI responses can be inaccurate. Don't share passwords or sensitive
-            information.
+            AI responses can be inaccurate. Don't share passwords
+            or sensitive information.
           </p>
         </section>
       )}
 
       <button
         type="button"
-        className={`resolvebot-launcher ${isOpen ? "is-open" : ""}`}
+        className={`resolvebot-launcher ${
+          isOpen ? "is-open" : ""
+        }`}
         onClick={() => setIsOpen((open) => !open)}
-        aria-label={isOpen ? "Close ResolveBot" : "Open ResolveBot"}
+        aria-label={
+          isOpen ? "Close ResolveBot" : "Open ResolveBot"
+        }
         aria-expanded={isOpen}
         title={isOpen ? "Close ResolveBot" : "Open ResolveBot"}
       >
-        {isOpen ? <X size={23} /> : <MessageCircle size={25} />}
+        {isOpen ? (
+          <X size={23} />
+        ) : (
+          <MessageCircle size={25} />
+        )}
       </button>
     </div>
   );
