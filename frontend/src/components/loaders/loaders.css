@@ -1,0 +1,317 @@
+
+/* Full-screen ResolveIT loader */
+
+.resolveit-app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--theme-page);
+}
+
+.app-loader-content {
+  width: min(100%, 360px);
+  text-align: center;
+}
+
+.app-loader-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: auto;
+  border-radius: 22px;
+  background: var(--theme-accent);
+  color: white;
+  animation: loader-float 2s ease-in-out infinite;
+}
+
+.app-loader-pulse {
+  position: absolute;
+  inset: -7px;
+  border: 2px solid var(--theme-accent);
+  border-radius: 27px;
+  opacity: 0;
+  animation: loader-pulse 1.8s infinite;
+}
+
+.app-loader-content h2 {
+  margin: 20px 0 5px;
+  color: var(--theme-text);
+  font-size: 26px;
+  font-weight: 750;
+}
+
+.app-loader-content p,
+.loader-caption {
+  color: var(--theme-muted);
+  font-size: 13px;
+}
+
+.loader-ticket-track {
+  margin: 30px 0 20px;
+  overflow: hidden;
+}
+
+.loader-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 210px;
+  margin: auto;
+  padding: 13px;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-card);
+  color: var(--theme-text);
+  font-size: 12px;
+  animation: ticket-move 2.2s ease-in-out infinite;
+}
+
+.loader-ticket svg:last-child {
+  color: #10b981;
+}
+
+.loader-progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--theme-border);
+}
+
+.loader-progress-fill {
+  width: 35%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--theme-accent);
+  animation: loader-progress 1.8s ease-in-out infinite;
+}
+
+/* Small dashboard loader */
+
+.ticket-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100px;
+  color: var(--theme-muted);
+  font-size: 13px;
+}
+
+.ticket-loader-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--theme-border);
+  border-radius: 11px;
+  color: var(--theme-accent);
+  background: var(--theme-surface);
+  animation: ticket-bounce 1s ease-in-out infinite;
+}
+
+/* Ticket skeleton */
+
+.ticket-skeleton-list {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.ticket-skeleton-card {
+  position: relative;
+  overflow: hidden;
+  padding: 17px;
+  border: 1px solid var(--theme-border);
+  border-radius: 12px;
+  background: var(--theme-card);
+}
+
+.skeleton-line,
+.skeleton-pill {
+  position: relative;
+  overflow: hidden;
+  background: var(--theme-surface);
+  border-radius: 6px;
+}
+
+.skeleton-line {
+  height: 11px;
+  margin-bottom: 12px;
+}
+
+.skeleton-short { width: 25%; }
+.skeleton-title { width: 70%; height: 15px; }
+.skeleton-medium { width: 45%; }
+
+.skeleton-footer {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.skeleton-pill {
+  width: 65px;
+  height: 23px;
+  border-radius: 20px;
+}
+
+.ticket-skeleton-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,.35),
+    transparent
+  );
+  animation: skeleton-shimmer 1.6s infinite;
+}
+
+/* Ticket submission */
+
+.ticket-submit-loader {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.ticket-submit-icon {
+  animation: ticket-bounce 1s ease-in-out infinite;
+}
+
+/* Status transition */
+
+.status-transition {
+  display: inline-flex;
+  align-items: center;
+  color: var(--theme-accent);
+}
+
+.status-transition-icon {
+  animation: loader-spin 1s linear infinite;
+}
+
+/* Animations */
+
+@keyframes loader-float {
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes loader-pulse {
+  50% {
+    transform: scale(1.12);
+    opacity: .35;
+  }
+}
+
+@keyframes ticket-move {
+  50% { transform: translateX(8px); }
+}
+
+@keyframes loader-progress {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
+}
+
+@keyframes ticket-bounce {
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes skeleton-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 600px) {
+  .app-loader-content {
+    max-width: 290px;
+  }
+
+  .app-loader-content h2 {
+    font-size: 23px;
+  }
+
+  .ticket-skeleton-card {
+    padding: 14px;
+  }
+
+  .ticket-loader {
+    min-height: 75px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .resolveit-app-loader *,
+  .ticket-loader *,
+  .ticket-skeleton-card::after,
+  .ticket-submit-loader *,
+  .status-transition * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .loader-progress-fill {
+    width: 100%;
+  }
+}
+.resolvebot-thinking-indicator {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 10px 12px;
+  color: var(--theme-muted);
+  font-size: 12px;
+}
+
+.resolvebot-thinking-indicator > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--theme-accent);
+  animation: resolvebot-dot 1.1s infinite ease-in-out;
+}
+
+.resolvebot-thinking-indicator > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.resolvebot-thinking-indicator > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.resolvebot-thinking-indicator small {
+  margin-left: 6px;
+}
+
+@keyframes resolvebot-dot {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resolvebot-thinking-indicator > span {
+    animation: none;
+  }
+}
