@@ -1,0 +1,42 @@
+/* Support Engineer Appointment Dashboard */
+.engineer-appointments{display:flex;flex-direction:column;gap:18px;min-width:0;width:100%}
+.ea-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 24px;border:1px solid #e5ebf7;border-radius:15px;background:linear-gradient(110deg,#fff,#f5f8ff)}
+.ea-intro>div{min-width:0}.ea-eyebrow{color:#5472ce;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.ea-intro h2{margin:7px 0 5px;color:#25334b;font-family:'Plus Jakarta Sans',sans-serif;font-size:21px;letter-spacing:-.5px}
+.ea-intro p,.ea-list-heading p{margin:0;color:#8994a7;font-size:12px;line-height:1.6}
+.ea-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 13px;border:1px solid #e1e7f1;border-radius:9px;background:#fff;color:#53617a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ea-refresh:hover{border-color:#cbd7f5;color:#4169e1}.ea-refresh:disabled{cursor:not-allowed;opacity:.6}
+.ea-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.ea-stat{display:flex;align-items:center;gap:12px;min-width:0;padding:16px;border:1px solid #e8edf4;border-radius:12px;background:#fff}
+.ea-stat-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:11px}
+.ea-blue{background:#edf2ff;color:#4c6fe0}.ea-amber{background:#fff4e6;color:#cf913b}.ea-violet{background:#f2edff;color:#8967d7}.ea-green{background:#eaf8f1;color:#35a477}
+.ea-stat>div{display:flex;flex-direction:column;gap:4px;min-width:0}.ea-stat small{color:#8994a7;font-size:10px}.ea-stat strong{color:#26344c;font-family:'Plus Jakarta Sans',sans-serif;font-size:22px}
+.ea-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:7px}
+.ea-list-heading h3{margin:0 0 5px;color:#28364e;font-family:'Plus Jakarta Sans',sans-serif;font-size:16px}
+.ea-total{padding:6px 10px;border-radius:20px;background:#eef3ff;color:#4c6fe0;font-size:10px;font-weight:800;white-space:nowrap}
+.ea-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ea-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid #e8edf4;border-radius:13px;background:#fff;box-shadow:0 4px 14px rgba(31,48,80,.025)}
+.ea-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ea-card-title{min-width:0}.ea-category{color:#5572d0;font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.ea-card h4{margin:6px 0;color:#2c3950;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.ea-card-title p{margin:0;color:#8792a5;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.ea-status{flex:0 0 auto;padding:6px 9px;border-radius:20px;font-size:9px;font-weight:800;white-space:nowrap}
+.ea-status-confirmed{background:#fff4e8;color:#c98935}.ea-status-in-progress{background:#f2edff;color:#8065c3}.ea-status-completed{background:#eaf8f1;color:#32956f}.ea-status-no-show,.ea-status-cancelled{background:#fff0ef;color:#c76560}.ea-status-unknown{background:#f0f2f6;color:#758197}
+.ea-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:17px;padding-top:15px;border-top:1px solid #edf0f5}
+.ea-meta{display:flex;align-items:flex-start;gap:9px;min-width:0;color:#7b8aa5}.ea-meta>svg{flex:0 0 16px;margin-top:2px;color:#6680d8}
+.ea-meta>span{display:flex;flex-direction:column;gap:4px;min-width:0}.ea-meta small{color:#9aa4b5;font-size:9px}.ea-meta strong{color:#526078;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.ea-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px;padding-top:14px;border-top:1px solid #edf0f5}
+.ea-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 12px;border:1px solid transparent;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer}
+.ea-action-primary{background:#4169e1;color:#fff}.ea-action-primary:hover{background:#3158ce}.ea-action-secondary{border-color:#f0dada!important;background:#fff!important;color:#bd6868}
+.ea-actions button:disabled{opacity:.55;cursor:not-allowed}
+.ea-state{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;min-height:220px;padding:25px;border:1px dashed #dfe6f0;border-radius:13px;background:#fff;color:#758197;text-align:center}
+.ea-state strong{color:#45536a;font-size:13px}.ea-state p{max-width:340px;margin:0;color:#929bad;font-size:11px;line-height:1.6}
+.ea-empty-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:#eef3ff;color:#6682dc}
+.ea-loader{width:25px;height:25px;border:3px solid #e6ebf5;border-top-color:#4169e1;border-radius:50%;animation:ea-spin .8s linear infinite}
+.ea-spin{animation:ea-spin .8s linear infinite}@keyframes ea-spin{to{transform:rotate(360deg)}}
+.ea-alert{display:flex;align-items:center;gap:9px;padding:11px 13px;border:1px solid;border-radius:9px;font-size:11px;line-height:1.5}
+.ea-alert span{flex:1;overflow-wrap:anywhere}.ea-alert button{border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer}
+.ea-alert-error{border-color:#f4d7d7;background:#fff7f7;color:#b94a4a}.ea-alert-success{border-color:#d7eee3;background:#f4fbf7;color:#27815d}
+@media(max-width:1023px){.ea-cards{grid-template-columns:minmax(0,1fr)}.ea-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.engineer-appointments{gap:13px}.ea-intro{align-items:flex-start;flex-direction:column;padding:17px}.ea-intro h2{font-size:18px}.ea-refresh{width:100%}.ea-stats{gap:9px}.ea-stat{gap:9px;padding:12px}.ea-stat-icon{width:34px;height:34px;flex-basis:34px}.ea-stat small{font-size:9px}.ea-stat strong{font-size:19px}.ea-list-heading{align-items:flex-start}.ea-card{padding:14px}.ea-card-top{flex-direction:column}.ea-meta-grid{grid-template-columns:minmax(0,1fr);gap:12px}.ea-actions{display:grid;grid-template-columns:minmax(0,1fr)}.ea-actions button{width:100%}}
+@media(max-width:360px){.ea-stats{grid-template-columns:minmax(0,1fr)}.ea-list-heading{flex-direction:column}}

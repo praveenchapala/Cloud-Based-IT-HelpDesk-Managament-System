@@ -1,6 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { createChatRouter } from "./routes/chatRoutes.js";
 import { createIncidentRouter } from "./routes/incidentRoutes.js";
+import { createAppointmentRouter } from "./routes/appointmentRoutes.js";
 import { evaluateTicketForIncident } from "./incidentCorrelationService.js";
 import { getNextSlaActionAt, runSlaSweep, slaSchedulerConfig } from "./slaSchedulerService.js";
 import express from "express";
@@ -902,6 +903,11 @@ const notifyActiveStaff = async ({ ticket, type, title, message }) => {
 // INCIDENT COMMAND CENTER API
 // --------------------------------------------------
 app.use("/api/incidents", createIncidentRouter({ authenticateToken }));
+
+// --------------------------------------------------
+// IT SUPPORT APPOINTMENT BOOKING API
+// --------------------------------------------------
+app.use("/api/appointments", createAppointmentRouter({ authenticateToken }));
 
 // --------------------------------------------------
 // HEALTH CHECK (PUBLIC)

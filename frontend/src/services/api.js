@@ -1,10 +1,13 @@
+
 import axios from "axios";
 
 const TOKEN_KEY = "resolveit_token";
 const USER_KEY = "resolveit_user";
 
-// Use the production API URL from Vercel environment variables.
-// Fall back to localhost for local development.
+// ==========================================
+// Axios configuration
+// ==========================================
+
 const API = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api",
   headers: { "Content-Type": "application/json" },
@@ -14,7 +17,11 @@ const API = axios.create({
 API.interceptors.request.use(
   (config) => {
     const token = sessionStorage.getItem(TOKEN_KEY);
-    if (token) config.headers.Authorization = `Bearer ${token}`;
+
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -28,11 +35,15 @@ API.interceptors.response.use(
       sessionStorage.removeItem(TOKEN_KEY);
       sessionStorage.removeItem(USER_KEY);
     }
+
     return Promise.reject(error);
   }
 );
 
+// ==========================================
 // Authentication helpers
+// ==========================================
+
 export const getAuthToken = () => sessionStorage.getItem(TOKEN_KEY);
 
 export const getStoredUser = () => {
@@ -53,7 +64,10 @@ export const clearAuthSession = () => {
   sessionStorage.removeItem(USER_KEY);
 };
 
+// ==========================================
 // Authentication APIs
+// ==========================================
+
 export const registerUser = async (userData) => {
   const response = await API.post("/auth/register", userData);
   return response.data;
@@ -61,12 +75,18 @@ export const registerUser = async (userData) => {
 
 export const loginUser = async (credentials) => {
   const response = await API.post("/auth/login", credentials);
+
   const session = response.data.data;
+
   setAuthSession(session);
+
   return session;
 };
 
+// ==========================================
 // Ticket APIs
+// ==========================================
+
 export const getTickets = async () => {
   const response = await API.get("/tickets");
   return response.data;
@@ -88,7 +108,10 @@ export const updateTicket = async (id, updatedData) => {
 };
 
 export const assignTicket = async (id, assignedTo) => {
-  const response = await API.put(`/tickets/${id}/assign`, { assignedTo });
+  const response = await API.put(`/tickets/${id}/assign`, {
+    assignedTo,
+  });
+
   return response.data;
 };
 
@@ -97,13 +120,19 @@ export const deleteTicket = async (id) => {
   return response.data;
 };
 
+// ==========================================
 // Ticket activity API
+// ==========================================
+
 export const getTicketActivities = async (id) => {
   const response = await API.get(`/tickets/${id}/activities`);
   return response.data;
 };
 
+// ==========================================
 // Notification APIs
+// ==========================================
+
 export const getNotifications = async () => {
   const response = await API.get("/notifications");
   return response.data;
@@ -119,13 +148,23 @@ export const markAllNotificationsRead = async () => {
   return response.data;
 };
 
-// ResolveBot AI chat API. The Axios interceptor attaches the JWT.
+// ==========================================
+// ResolveBot AI chat API
+// ==========================================
+
 export const sendChatMessage = async ({ message, history = [] }) => {
-  const response = await API.post("/chat", { message, history });
+  const response = await API.post("/chat", {
+    message,
+    history,
+  });
+
   return response.data;
 };
 
+// ==========================================
 // Incident Command Center APIs
+// ==========================================
+
 export const getIncidents = async () => {
   const response = await API.get("/incidents");
   return response.data;
@@ -137,7 +176,10 @@ export const getIncidentById = async (id) => {
 };
 
 export const confirmIncident = async (id, severity = "P2") => {
-  const response = await API.patch(`/incidents/${id}/confirm`, { severity });
+  const response = await API.patch(`/incidents/${id}/confirm`, {
+    severity,
+  });
+
   return response.data;
 };
 
@@ -151,7 +193,10 @@ export const updateIncident = async (id, changes) => {
   return response.data;
 };
 
+// ==========================================
 // Technician management APIs
+// ==========================================
+
 export const getTechnicians = async () => {
   const response = await API.get("/admin/technicians");
   return response.data;
@@ -162,6 +207,7 @@ export const updateTechnicianProfile = async (userId, profile) => {
     `/admin/technicians/${encodeURIComponent(userId)}/profile`,
     profile
   );
+
   return response.data;
 };
 
@@ -173,6 +219,7 @@ export const updateAdminTechnicianAvailability = async (
     `/admin/technicians/${encodeURIComponent(userId)}/availability`,
     { availabilityStatus }
   );
+
   return response.data;
 };
 
@@ -185,7 +232,88 @@ export const updateMyAvailability = async (availabilityStatus) => {
   const response = await API.patch("/technicians/me/availability", {
     availabilityStatus,
   });
+
   return response.data;
 };
+
+// ==========================================
+// Support Engineer Appointment APIs
+// ==========================================
+
+// Get appointments assigned to logged-in support engineer.
+export const getMyEngineerAppointments = async () => {
+  const response = await API.get("/appointments/engineer/my");
+  return response.data;
+};
+
+// Get a specific appointment assigned to the engineer.
+export const getEngineerAppointmentById = async (appointmentId) => {
+  const response = await API.get(
+    `/appointments/engineer/${encodeURIComponent(appointmentId)}`
+  );
+
+  return response.data;
+};
+
+// Update appointment status.
+export const updateEngineerAppointmentStatus = async (
+  appointmentId,
+  status
+) => {
+  const response = await API.patch(
+    `/appointments/engineer/${encodeURIComponent(appointmentId)}/status`,
+    { status }
+  );
+
+  return response.data;
+};
+
+// ==========================================
+// Employee Appointment Booking APIs
+// ==========================================
+
+// Get available appointment slots for a date and category.
+export const getAvailableAppointmentSlots = async ({
+  date,
+  category,
+}) => {
+  const response = await API.get("/appointments/available-slots", {
+    params: {
+      date,
+      category,
+    },
+  });
+
+  return response.data;
+};
+
+// Book an appointment with a selected support engineer.
+export const bookAppointment = async (appointmentData) => {
+  const response = await API.post(
+    "/appointments",
+    appointmentData
+  );
+
+  return response.data;
+};
+
+// Get appointments belonging to the logged-in employee.
+export const getMyAppointments = async () => {
+  const response = await API.get("/appointments/my");
+  return response.data;
+};
+
+// Cancel a confirmed appointment.
+export const cancelMyAppointment = async (appointmentId) => {
+  const response = await API.patch(
+    `/appointments/${encodeURIComponent(appointmentId)}/cancel`
+  );
+
+  return response.data;
+};
+
+// ==========================================
+// Default API export
+// ==========================================
 
 export default API;

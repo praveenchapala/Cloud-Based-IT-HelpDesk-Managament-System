@@ -8,6 +8,8 @@ import TicketSubmitLoader from "./components/loaders/TicketSubmitLoader";
 import StatusTransition from "./components/loaders/StatusTransition";
 import IncidentCommandCenter from "./components/IncidentCommandCenter";
 import TechnicianManagement from "./components/TechnicianManagement";
+import EngineerAppointments from "./components/EngineerAppointments";
+import EmployeeAppointments from "./components/EmployeeAppointments";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -15,6 +17,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Bell,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
@@ -614,7 +617,11 @@ function App() {
             ? "Incident Command Center"
             : activePage === "Technicians"
               ? "Technician management"
-              : "Dashboard";
+              : activePage === "Appointments"
+                ? "My appointments"
+                : activePage === "Book Appointment"
+                  ? "Book an appointment"
+                  : "Dashboard";
 
   return (
     <div className="app-shell">
@@ -692,6 +699,26 @@ function App() {
             >
               <Users size={19} />
               <span>{isAdmin ? "Technicians" : "My availability"}</span>
+            </button>
+          )}
+
+          {isSupportEngineer && (
+            <button
+              className={`nav-link ${activePage === "Appointments" ? "active" : ""}`}
+              onClick={() => navigate("Appointments")}
+            >
+              <Clock3 size={19} />
+              <span>Appointments</span>
+            </button>
+          )}
+
+          {user?.role === "EMPLOYEE" && (
+            <button
+              className={`nav-link ${activePage === "Book Appointment" ? "active" : ""}`}
+              onClick={() => navigate("Book Appointment")}
+            >
+              <CalendarDays size={19} />
+              <span>Book appointment</span>
             </button>
           )}
         </nav>
@@ -968,6 +995,14 @@ function App() {
 
           {activePage === "Technicians" && (isAdmin || isSupportEngineer) && (
             <TechnicianManagement role={user?.role} user={user} />
+          )}
+
+          {activePage === "Appointments" && isSupportEngineer && (
+            <EngineerAppointments />
+          )}
+
+          {activePage === "Book Appointment" && user?.role === "EMPLOYEE" && (
+            <EmployeeAppointments />
           )}
 
           {activePage === "Create Ticket" && (
