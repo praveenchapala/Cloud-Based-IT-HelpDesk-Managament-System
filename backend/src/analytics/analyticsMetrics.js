@@ -142,7 +142,9 @@ export function summarizeTickets(records, filters = {}) {
     if (created !== null && firstResponse !== null && firstResponse >= created) {
       responseDurationsMs.push(firstResponse - created);
     }
-    const responseOutcome = getSlaOutcome(ticket.firstResponseAt, ticket.slaResponseDueAt);
+    const responseOutcome = created !== null && firstResponse !== null && firstResponse >= created
+      ? getSlaOutcome(ticket.firstResponseAt, ticket.slaResponseDueAt)
+      : null;
     if (responseOutcome) {
       responseEligible++;
       if (responseOutcome === "MET") responseMet++;
@@ -152,7 +154,9 @@ export function summarizeTickets(records, filters = {}) {
     if (created !== null && firstResolution !== null && firstResolution >= created) {
       resolutionDurationsMs.push(firstResolution - created);
     }
-    const resolutionOutcome = getSlaOutcome(firstResolutionAt, ticket.slaResolutionDueAt);
+    const resolutionOutcome = created !== null && firstResolution !== null && firstResolution >= created
+      ? getSlaOutcome(firstResolutionAt, ticket.slaResolutionDueAt)
+      : null;
     if (resolutionOutcome) {
       resolutionEligible++;
       if (resolutionOutcome === "MET") resolutionMet++;
