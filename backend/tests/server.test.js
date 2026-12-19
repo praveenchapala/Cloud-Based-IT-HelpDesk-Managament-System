@@ -2290,3 +2290,31 @@ test("Ticket assignment handles a DynamoDB failure", async () => {
     dynamoDB.send = originalMockSend;
   }
 });
+
+
+test("Admin can retrieve the analytics overview", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview",
+    tokens.admin
+  );
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.success, true);
+  assert.ok(result.data);
+  assert.equal(result.data.tickets.total, tickets.size);
+  assert.equal(result.data.engineers.total, 2);
+});
+
+test("Non-admin users cannot retrieve the analytics overview", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview",
+    tokens.employeeA
+  );
+  const result = await response.json();
+
+  assert.equal(response.status, 403);
+  assert.equal(result.success, false);
+});
