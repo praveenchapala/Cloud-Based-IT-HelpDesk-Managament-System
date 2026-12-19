@@ -7,6 +7,15 @@ function timestamp(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function isValidDateOnly(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    return false;
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value;
+}
+
 export function isTicketRecord(item) {
   if (!item || typeof item !== "object") return false;
   if (item.recordType === "TICKET") return true;
@@ -24,9 +33,8 @@ export function isTicketRecord(item) {
 
 export function getTicketCreatedAt(ticket) {
   if (timestamp(ticket?.createdAt) !== null) return ticket.createdAt;
-  if (typeof ticket?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ticket.date)) {
-    const date = new Date(`${ticket.date}T00:00:00.000Z`);
-    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  if (isValidDateOnly(ticket?.date)) {
+    return `${ticket.date}T00:00:00.000Z`;
   }
   return null;
 }
@@ -47,15 +55,15 @@ export function getReopenCount(ticket) {
 }
 
 export function getDateRange(from, to) {
-  const start = from ? timestamp(`${from}T00:00:00.000Z`) : null;
-  const end = to ? timestamp(`${to}T00:00:00.000Z`) : null;
-
-  if (from && (start === null || !/^\d{4}-\d{2}-\d{2}$/.test(from))) {
+  if (from && !isValidDateOnly(from)) {
     throw new Error("from must be a valid YYYY-MM-DD date");
   }
-  if (to && (end === null || !/^\d{4}-\d{2}-\d{2}$/.test(to))) {
+  if (to && !isValidDateOnly(to)) {
     throw new Error("to must be a valid YYYY-MM-DD date");
   }
+
+  const start = from ? timestamp(`${from}T00:00:00.000Z`) : null;
+  const end = to ? timestamp(`${to}T00:00:00.000Z`) : null;
   if (start !== null && end !== null && start > end) {
     throw new Error("from must be on or before to");
   }
