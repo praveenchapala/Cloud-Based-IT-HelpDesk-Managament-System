@@ -268,6 +268,15 @@ dynamoDB.send = async (command) => {
 // AUTHENTICATION HELPERS
 // --------------------------------------------------
 
+function isAuthenticationUserLookup(command) {
+  if (command.constructor.name !== "GetCommand") return false;
+  const requestedId = command.input?.Key?.id;
+  return [...userRecords.values()].some(
+    (record) => Number(record.id) === Number(requestedId) &&
+      record.recordType === "USER"
+  );
+}
+
 function createToken(user) {
   return jwt.sign(
     { role: user.role, dbid: user.dbid },
@@ -1794,6 +1803,9 @@ test("Unknown API endpoint returns 404", async () => {
 test("Global error handler returns a safe 500 response", async () => {
   const originalMockSend = dynamoDB.send;
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -1821,6 +1833,9 @@ test("Global error handler returns a safe 500 response", async () => {
 test("Delete ticket handles a DynamoDB failure", async () => {
   const originalMockSend = dynamoDB.send;
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -1847,6 +1862,9 @@ test("Delete ticket handles a DynamoDB failure", async () => {
 async function assertNotificationRouteFails(path, method = "GET") {
   const originalMockSend = dynamoDB.send;
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2196,6 +2214,9 @@ test("Activity history handles a DynamoDB failure", async () => {
 
   // Simulate a DynamoDB failure.
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2228,6 +2249,9 @@ test("Ticket update handles a DynamoDB failure", async () => {
   const originalMockSend = dynamoDB.send;
 
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2259,6 +2283,9 @@ test("Ticket assignment handles a DynamoDB failure", async () => {
   const originalMockSend = dynamoDB.send;
 
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
