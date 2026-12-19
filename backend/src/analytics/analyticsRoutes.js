@@ -103,6 +103,72 @@ function buildEngineerWorkload(engineers, tickets) {
   }).sort((a, b) => b.activeTickets - a.activeTickets);
 }
 
+function currentSlaStatus(ticket, deadlineField, completionAt, durationField, now) {
+  const deadline = timestamp(ticket?.[deadlineField]);
+  if (deadline === null) return "NO_SLA";
+
+  const completed = timestamp(completionAt);
+  if (completed !== null) return completed <= deadline ? "MET" : "BREACHED";
+
+  const pausedAt = ticket.status === "Waiting for User"
+    ? timestamp(ticket.slaPausedAt)
+    : null;
+  const effectiveNow = pausedAt ?? now;
+  const remaining = deadline - effectiveNow;
+  if (remaining < 0) return "BREACHED";
+
+  const allowedMinutes = Number(ticket?.slaPolicy?.[durationField]);
+  if (Number.isFinite(allowedMinutes) && allowedMinutes > 0 &&
+      remaining <= allowedMinutes * 60 * 1000 * 0.25) {
+    return "AT_RISK";
+  }
+  return "ON_TRACK";
+}
+
+function buildCurrentSlaSummary(tickets) {
+  const overall = { ON_TRACK: 0, AT_RISK: 0, BREACHED: 0, PAUSED: 0, NO_SLA: 0 };
+  const response = { MET: 0, BREACHED: 0, AT_RISK: 0, ON_TRACK: 0, NO_SLA: 0 };
+  const resolution = { MET: 0, BREACHED: 0, AT_RISK: 0, ON_TRACK: 0, NO_SLA: 0 };
+  const now = Date.now();
+
+  for (const ticket of tickets) {
+    const responseStatus = currentSlaStatus(
+      ticket, "slaResponseDueAt", ticket.firstResponseAt, "responseMinutes", now
+    );
+    const resolutionStatus = currentSlaStatus(
+      ticket, "slaResolutionDueAt",
+      ticket.resolutionHistory?.find((entry) => timestamp(entry?.resolvedAt) !== null)?.resolvedAt || ticket.resolvedAt,
+      "resolutionMinutes", now
+    );
+    response[responseStatus]++;
+    resolution[resolutionStatus]++;
+
+    let status = "ON_TRACK";
+    if (ticket.status === "Waiting for User" && ticket.slaPausedAt) {
+      status = "PAUSED";
+    } else if (responseStatus === "BREACHED" || resolutionStatus === "BREACHED") {
+      status = "BREACHED";
+    } else if (responseStatus === "AT_RISK" || resolutionStatus === "AT_RISK") {
+      status = "AT_RISK";
+    } else if (responseStatus === "NO_SLA" || resolutionStatus === "NO_SLA") {
+      status = "NO_SLA";
+    } else if (responseStatus === "MET" && resolutionStatus === "MET") {
+      status = "MET";
+    }
+    if (status === "MET") continue;
+    overall[status] = (overall[status] || 0) + 1;
+  }
+
+  return {
+    overall,
+    response,
+    resolution,
+    atRisk: overall.AT_RISK,
+    breached: overall.BREACHED,
+    paused: overall.PAUSED
+  };
+}
+
 function validateFilters(query) {
   const { from, to, department, priority } = query;
   if (from !== undefined && typeof from !== "string") return "from must use YYYY-MM-DD.";
@@ -182,7 +248,8 @@ export function createAnalyticsRouter({ authenticateToken, authorizeRoles }) {
             resolutionRate: ticketSummary.total
               ? Number(((resolved / ticketSummary.total) * 100).toFixed(1))
               : 0,
-            trend: buildTrend(tickets, filters)
+            trend: buildTrend(tickets, filters),
+            currentSla: buildCurrentSlaSummary(tickets)
           },
           incidents: {
             total: incidents.length,
