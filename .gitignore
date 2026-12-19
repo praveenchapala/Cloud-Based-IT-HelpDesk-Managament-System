@@ -54,3 +54,6 @@ backend/create-support-engineer.js
 # Local backup files
 *.backup
 *.backup.*
+
+# Allow Cloudinary example configuration
+!backend/.env.profile.example

@@ -59,6 +59,10 @@ export const setAuthSession = ({ token, user }) => {
   sessionStorage.setItem(USER_KEY, JSON.stringify(user));
 };
 
+export const setStoredUser = (user) => {
+  sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+};
+
 export const clearAuthSession = () => {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(USER_KEY);
@@ -81,6 +85,33 @@ export const loginUser = async (credentials) => {
   setAuthSession(session);
 
   return session;
+};
+
+export const getProfilePhotoUploadSignature = async () => {
+  const response = await API.post("/auth/profile/photo-signature");
+  return response.data.data;
+};
+
+export const updateMyProfile = async (profileData) => {
+  const response = await API.put("/auth/profile", profileData);
+  return response.data.data;
+};
+
+export const uploadProfilePhotoToCloudinary = async (file, signatureData) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("api_key", signatureData.apiKey);
+  formData.append("timestamp", String(signatureData.timestamp));
+  formData.append("folder", signatureData.folder);
+  formData.append("signature", signatureData.signature);
+
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${signatureData.cloudName}/image/upload`, {
+    method: "POST",
+    body: formData
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result?.error?.message || "Cloudinary upload failed.");
+  return result.secure_url;
 };
 
 // ==========================================

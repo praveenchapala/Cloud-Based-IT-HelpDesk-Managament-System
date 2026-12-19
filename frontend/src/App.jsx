@@ -36,6 +36,7 @@ import {
   Trash2,
   TrendingUp,
   Users,
+  UserRound,
   X,
 } from "lucide-react";
 import {
@@ -58,6 +59,9 @@ import {
   getNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  getProfilePhotoUploadSignature,
+  uploadProfilePhotoToCloudinary,
+  updateMyProfile,
 } from "./services/api";
 
 import "./App.css";
@@ -132,7 +136,7 @@ function getTicketDate(ticket) {
 }
 
 function App() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
 
   const displayName = user?.name || user?.email || "User";
   const userInitials = displayName
@@ -153,6 +157,19 @@ function App() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [profileName, setProfileName] = useState(user?.name || "");
+  const [profilePhotoFile, setProfilePhotoFile] = useState(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState(user?.profileImageUrl || "");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
+  const [profileError, setProfileError] = useState("");
+
+  useEffect(() => {
+    setProfileName(user?.name || "");
+    setProfilePhotoPreview(user?.profileImageUrl || "");
+    setProfilePhotoFile(null);
+  }, [user?.id, user?.name, user?.profileImageUrl]);
+
 
   const [activePage, setActivePage] = useState("Dashboard");
   const [search, setSearch] = useState("");
@@ -621,7 +638,55 @@ function App() {
                 ? "My appointments"
                 : activePage === "Book Appointment"
                   ? "Book an appointment"
-                  : "Dashboard";
+                  : activePage === "My Profile"
+                    ? "My Profile"
+                    : "Dashboard";
+
+  const handleProfilePhotoChange = (event) => {
+    const file = event.target.files?.[0];
+    setProfileError("");
+    setProfileMessage("");
+    if (!file) return;
+    if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(file.type)) {
+      setProfileError("Choose a JPG, PNG, or WebP image.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError("Image must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+    setProfilePhotoFile(file);
+    setProfilePhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleSaveProfile = async (event) => {
+    event.preventDefault();
+    setProfileError("");
+    setProfileMessage("");
+    const normalizedName = profileName.trim();
+    if (!normalizedName || normalizedName.length > 80) {
+      setProfileError("Enter a name between 1 and 80 characters.");
+      return;
+    }
+    setProfileSaving(true);
+    try {
+      let profileImageUrl = user?.profileImageUrl || null;
+      if (profilePhotoFile) {
+        const signature = await getProfilePhotoUploadSignature();
+        profileImageUrl = await uploadProfilePhotoToCloudinary(profilePhotoFile, signature);
+      }
+      const updatedUser = await updateMyProfile({ name: normalizedName, profileImageUrl });
+      updateUser(updatedUser);
+      setProfilePhotoFile(null);
+      setProfileMessage("Profile updated successfully.");
+    } catch (saveError) {
+      setProfileError(saveError.response?.data?.message || saveError.message || "Unable to update profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -737,7 +802,7 @@ function App() {
 
           <div className="sidebar-profile-wrap" ref={sidebarProfileRef}>
             <div className="profile">
-              <div className="profile-avatar">{userInitials}</div>
+              <div className="profile-avatar">{user?.profileImageUrl ? <img src={user.profileImageUrl} alt="" /> : userInitials}</div>
               <div className="profile-info">
                 <strong>{displayName}</strong>
                 <span>{displayRole}</span>
@@ -886,14 +951,26 @@ function App() {
             </div>
             <div className="topbar-popover-anchor" ref={profileMenuRef}>
               <button className="topbar-account-button" aria-label="Open account menu" aria-expanded={profileMenuOpen} onClick={() => { setProfileMenuOpen((open) => !open); setNotificationsOpen(false); }}>
-                <span className="topbar-avatar">{userInitials}</span>
+                <span className="topbar-avatar">{user?.profileImageUrl ? <img src={user.profileImageUrl} alt="" /> : userInitials}</span>
                 <span className="topbar-user"><strong>{displayName}</strong><span>{displayRole}</span></span>
                 <ChevronDown className={`topbar-chevron ${profileMenuOpen ? "chevron-open" : ""}`} size={16} />
               </button>
               {profileMenuOpen && (
                 <section className="topbar-popover account-popover" role="menu" aria-label="Account menu">
-                  <div className="account-popover-user"><span className="topbar-avatar">{userInitials}</span><span><strong>{displayName}</strong><small>{user?.email || ""}</small></span></div>
+                  <div className="account-popover-user"><span className="topbar-avatar">{user?.profileImageUrl ? <img src={user.profileImageUrl} alt="" /> : userInitials}</span><span><strong>{displayName}</strong><small>{user?.email || ""}</small></span></div>
                   <div className="account-role-line"><ShieldCheck size={15} /><span>{displayRole}</span><i>Active session</i></div>
+                  <button
+                    type="button"
+                    className="account-profile-link"
+                    role="menuitem"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      navigate("My Profile");
+                    }}
+                  >
+                    <UserRound size={16} aria-hidden="true" />
+                    <span>My Profile</span>
+                  </button>
                   <button className="account-logout" role="menuitem" onClick={() => { setProfileMenuOpen(false); logout(); }}><LogOut size={16} /> Sign out</button>
                 </section>
               )}
@@ -1004,6 +1081,117 @@ function App() {
           {activePage === "Book Appointment" && user?.role === "EMPLOYEE" && (
             <EmployeeAppointments />
           )}
+
+          {activePage === "My Profile" && (() => {
+            const hasAccountStatus = user?.is_active !== undefined && user?.is_active !== null;
+            const isAccountActive = user?.is_active === true || Number(user?.is_active) === 1;
+            const accountStatus = !hasAccountStatus ? "Not available" : isAccountActive ? "Active" : "Inactive";
+            const memberSince = user?.created_at ? formatDate(user.created_at) : "Not available";
+            const profileValue = (value) => value === undefined || value === null || value === "" ? "Not available" : value;
+            const detailCards = [
+              ["Full name", profileValue(user?.name)],
+              ["Email address", profileValue(user?.email)],
+              ["Account role", profileValue(user?.role).toString().replaceAll("_", " ")],
+              ["Account status", accountStatus],
+              ["User ID", profileValue(user?.id)],
+              ["Member since", memberSince],
+            ];
+
+            return (
+              <section className="profile-page">
+                <div className="profile-hero">
+                  <div className="profile-hero-identity">
+                    <div className="profile-hero-avatar">
+                      {user?.profileImageUrl
+                        ? <img src={user.profileImageUrl} alt={`${displayName} profile`} />
+                        : (userInitials || "U")}
+                    </div>
+                    <div className="profile-hero-copy">
+                      <span className="profile-eyebrow">ACCOUNT OVERVIEW</span>
+                      <h2>{displayName}</h2>
+                      <p>{profileValue(user?.email)}</p>
+                    </div>
+                  </div>
+                  <span className={`profile-status-pill ${isAccountActive ? "is-active" : "is-inactive"}`}>
+                    <span />{accountStatus} account
+                  </span>
+                </div>
+
+                <section className="panel profile-information-panel">
+                  <div className="profile-section-heading">
+                    <div>
+                      <h2>Personal information</h2>
+                      <p>Account details currently stored in ResolveIT.</p>
+                    </div>
+                    <span className="profile-section-icon" aria-hidden="true"><Users size={21} /></span>
+                  </div>
+
+                  <div className="profile-details-grid">
+                    {detailCards.map(([label, value]) => (
+                      <article className="profile-detail-card" key={label}>
+                        <span>{label}</span>
+                        <strong>{value}</strong>
+                      </article>
+                    ))}
+                  </div>
+
+                  <form className="profile-edit-form" onSubmit={handleSaveProfile}>
+                    <div className="profile-edit-heading">
+                      <div>
+                        <h3>Edit profile</h3>
+                        <p>Update your display name and profile photo.</p>
+                      </div>
+                    </div>
+
+                    <label className="profile-field" htmlFor="profile-full-name">
+                      <span>Full name</span>
+                      <input
+                        id="profile-full-name"
+                        value={profileName}
+                        onChange={(event) => setProfileName(event.target.value)}
+                        maxLength={80}
+                        autoComplete="name"
+                        required
+                      />
+                    </label>
+
+                    <div className="profile-field">
+                      <span>Profile photo</span>
+                      <div className="profile-photo-control">
+                        <div className="profile-photo-preview">
+                          {profilePhotoPreview
+                            ? <img src={profilePhotoPreview} alt="Selected profile preview" />
+                            : (userInitials || "U")}
+                        </div>
+                        <div className="profile-photo-actions">
+                          <label className="button-secondary profile-file-button" htmlFor="profile-photo-input">
+                            <Users size={15} /> Choose photo
+                          </label>
+                          <input
+                            id="profile-photo-input"
+                            className="profile-file-input"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={handleProfilePhotoChange}
+                          />
+                          <small>JPG, PNG or WebP · Maximum 5 MB</small>
+                        </div>
+                      </div>
+                    </div>
+
+                    {profileError && <p className="profile-feedback profile-feedback-error" role="alert">{profileError}</p>}
+                    {profileMessage && <p className="profile-feedback profile-feedback-success" role="status">{profileMessage}</p>}
+
+                    <div className="profile-form-actions">
+                      <button className="button-primary" type="submit" disabled={profileSaving}>
+                        {profileSaving ? "Saving profile…" : "Save changes"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </section>
+            );
+          })()}
 
           {activePage === "Create Ticket" && (
             <CreateTicketPage

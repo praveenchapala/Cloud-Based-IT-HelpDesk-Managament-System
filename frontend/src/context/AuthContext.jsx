@@ -9,6 +9,7 @@ import {
   loginUser,
   getAuthToken,
   getStoredUser,
+  setStoredUser,
   clearAuthSession,
 } from "../services/api";
 
@@ -35,6 +36,11 @@ export function AuthProvider({ children }) {
     }
   }
 
+  function updateUser(updatedUser) {
+    setUser(updatedUser);
+    setStoredUser(updatedUser);
+  }
+
   function logout() {
     clearAuthSession();
     setUser(null);
@@ -46,6 +52,7 @@ export function AuthProvider({ children }) {
       loading,
       isAuthenticated: Boolean(user && getAuthToken()),
       login,
+      updateUser,
       logout,
     }),
     [user, loading]

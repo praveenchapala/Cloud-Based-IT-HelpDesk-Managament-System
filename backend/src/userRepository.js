@@ -409,6 +409,34 @@ export async function createUser({
   throw error;
 }
 
+// Update a user's basic profile fields.
+export async function updateUserProfile(userId, { name, profileImageUrl }) {
+  const user = await findUserByUserId(userId);
+  if (!user || user.recordType !== USER_RECORD_TYPE) return null;
+
+  const result = await dynamoDB.send(new UpdateCommand({
+    TableName: TABLE_NAME,
+    Key: { id: user.id },
+    UpdateExpression: "SET #name = :name, #profileImageUrl = :profileImageUrl",
+    ConditionExpression: "#recordType = :recordType AND #userId = :userId",
+    ExpressionAttributeNames: {
+      "#name": "name",
+      "#profileImageUrl": "profileImageUrl",
+      "#recordType": "recordType",
+      "#userId": "userId"
+    },
+    ExpressionAttributeValues: {
+      ":name": name,
+      ":profileImageUrl": profileImageUrl ?? null,
+      ":recordType": USER_RECORD_TYPE,
+      ":userId": userId
+    },
+    ReturnValues: "ALL_NEW"
+  }));
+
+  return result.Attributes;
+}
+
 // Convert DynamoDB user record to public user object.
 export function toPublicUser(user) {
   if (!user) return null;
@@ -416,6 +444,7 @@ export function toPublicUser(user) {
   return {
     id: user.userId,
     name: user.name,
+    profileImageUrl: user.profileImageUrl || null,
     email: user.email,
     role: user.role,
     is_active: Number(user.is_active),

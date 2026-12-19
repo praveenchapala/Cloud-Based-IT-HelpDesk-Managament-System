@@ -7,7 +7,7 @@ import { getNextSlaActionAt, runSlaSweep, slaSchedulerConfig } from "./slaSchedu
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { randomUUID } from "crypto";
+import { randomUUID, createHash } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -22,6 +22,7 @@ import {
   updateTechnicianAvailability,
   VALID_AVAILABILITY_STATUSES,
   createUser,
+  updateUserProfile,
   toPublicUser
 } from "./userRepository.js";
 
@@ -474,12 +475,10 @@ app.post("/api/auth/login", async (req, res, next) => {
       message: "Login successful",
       data: {
         token,
-        user: {
-          id: user.userId,
-          name: user.name,
-          email: user.email,
-          role: user.role
-        }
+        // Return the complete safe public user object so the frontend
+        // receives account status, creation date and available profile fields.
+        // toPublicUser excludes password hashes and internal credentials.
+        user: toPublicUser(user)
       }
     });
 
@@ -587,6 +586,57 @@ const authenticateToken = async (req, res, next) => {
     });
   }
 };
+
+// --------------------------------------------------
+// CURRENT AUTHENTICATED USER PROFILE
+// --------------------------------------------------
+
+app.get("/api/auth/me", authenticateToken, (req, res) => {
+  return res.status(200).json({
+    success: true,
+    data: req.user
+  });
+});
+
+// Return a short-lived signed upload payload. The Cloudinary secret never leaves the server.
+app.post("/api/auth/profile/photo-signature", authenticateToken, (req, res) => {
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    return res.status(503).json({ success: false, message: "Profile photo uploads are not configured on the server." });
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = process.env.CLOUDINARY_FOLDER || "resolveit/profile-images";
+  const toSign = `folder=${folder}&timestamp=${timestamp}${CLOUDINARY_API_SECRET}`;
+  const signature = createHash("sha1").update(toSign).digest("hex");
+  return res.status(200).json({
+    success: true,
+    data: { cloudName: CLOUDINARY_CLOUD_NAME, apiKey: CLOUDINARY_API_KEY, timestamp, folder, signature }
+  });
+});
+
+// Update the authenticated user's name and Cloudinary profile image URL.
+app.put("/api/auth/profile", authenticateToken, async (req, res, next) => {
+  try {
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const profileImageUrl = req.body?.profileImageUrl ?? req.user.profileImageUrl ?? null;
+    if (!name || name.length > 80) {
+      return res.status(400).json({ success: false, message: "Name is required and must not exceed 80 characters." });
+    }
+    if (profileImageUrl !== null) {
+      let parsed;
+      try { parsed = new URL(profileImageUrl); } catch {
+        return res.status(400).json({ success: false, message: "Invalid profile image URL." });
+      }
+      if (parsed.protocol !== "https:" || !(parsed.hostname === "res.cloudinary.com" || parsed.hostname.endsWith(".cloudinary.com"))) {
+        return res.status(400).json({ success: false, message: "Profile images must be hosted on Cloudinary." });
+      }
+    }
+    const updated = await updateUserProfile(req.user.id, { name, profileImageUrl });
+    if (!updated) return res.status(404).json({ success: false, message: "User account not found." });
+    return res.status(200).json({ success: true, message: "Profile updated successfully.", data: toPublicUser(updated) });
+  } catch (error) { next(error); }
+});
 
 // --------------------------------------------------
 // ROLE-BASED AUTHORIZATION

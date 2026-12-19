@@ -1,3 +1,4 @@
+
 # Dependencies
 node_modules/
 frontend/node_modules/
@@ -6,14 +7,16 @@ backend/node_modules/
 # Environment variables and secrets
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!backend/.env.example
+!backend/.env.profile.example
 
-# AWS credentials
+# AWS credentials and local test data
 .aws/
 credentials
 key.json
-
-# Local test data
 item.json
 
 # Build files
@@ -31,5 +34,23 @@ npm-debug.log*
 # Operating system
 .DS_Store
 Thumbs.db
+
 # Backup files
 *.backup.js
+*.backup-*.js
+*.backup
+*.backup.*
+
+# Local authentication database
+backend/data/
+
+# SQLite database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Test coverage reports
+**/coverage/
+
+# Local account maintenance scripts
+backend/create-support-engineer.js
