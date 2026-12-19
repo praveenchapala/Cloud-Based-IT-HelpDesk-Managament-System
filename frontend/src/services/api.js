@@ -348,3 +348,9 @@ export const cancelMyAppointment = async (appointmentId) => {
 // ==========================================
 
 export default API;
+
+// Admin analytics dashboard
+export const getAnalyticsOverview = async (filters = {}) => {
+  const response = await API.get('/analytics/overview', { params: filters });
+  return response.data;
+};

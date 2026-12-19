@@ -56,6 +56,7 @@ const [
 const users = {
   employeeA: {
     id: "test-employee-a",
+    dbid: 100000,
     name: "Employee A",
     email: "employee-a@test.com",
     role: "EMPLOYEE"
@@ -63,6 +64,7 @@ const users = {
 
   employeeB: {
     id: "test-employee-b",
+    dbid: 100001,
     name: "Employee B",
     email: "employee-b@test.com",
     role: "EMPLOYEE"
@@ -70,6 +72,7 @@ const users = {
 
   supportA: {
     id: "test-support-a",
+    dbid: 100002,
     name: "Support Engineer A",
     email: "support-a@test.com",
     role: "SUPPORT_ENGINEER"
@@ -77,6 +80,7 @@ const users = {
 
   supportB: {
     id: "test-support-b",
+    dbid: 100003,
     name: "Support Engineer B",
     email: "support-b@test.com",
     role: "SUPPORT_ENGINEER"
@@ -84,6 +88,7 @@ const users = {
 
   admin: {
     id: "test-admin",
+    dbid: 100004,
     name: "Test Admin",
     email: "admin@test.com",
     role: "ADMIN"
@@ -105,6 +110,7 @@ const originalTicket = {
   department: "IT",
   priority: "Medium",
   status: "Open",
+  createdAt: "2026-01-15T10:00:00.000Z",
   description: "Automated security test ticket",
   assignedTo: users.supportB.email,
   assignedAt: null,
@@ -133,11 +139,12 @@ dynamoDB.send = async (command) => {
 
   switch (commandName) {
     case "GetCommand": {
-      const ticket = tickets.get(input.Key.id);
-
-      return {
-        Item: ticket ? structuredClone(ticket) : undefined
-      };
+      const key = input.Key.id;
+      const ticket = tickets.get(key);
+      const user = Array.from(userRecords.values()).find(record => record.id === key);
+      const notification = Array.from(notificationRecords.values()).find(record => record.id === key);
+      const item = ticket || user || notification;
+      return { Item: item ? structuredClone(item) : undefined };
     }
 
     case "ScanCommand": {
@@ -187,8 +194,14 @@ dynamoDB.send = async (command) => {
         };
       }
 
+      // An unfiltered Scan represents the shared DynamoDB table.
+      // Keep every record type available to analytics and admin endpoints.
       return {
-        Items: Array.from(tickets.values()).map(item => structuredClone(item))
+        Items: [
+          ...tickets.values(),
+          ...userRecords.values(),
+          ...notificationRecords.values()
+        ].map(item => structuredClone(item))
       };
     }
 
@@ -255,9 +268,18 @@ dynamoDB.send = async (command) => {
 // AUTHENTICATION HELPERS
 // --------------------------------------------------
 
+function isAuthenticationUserLookup(command) {
+  if (command.constructor.name !== "GetCommand") return false;
+  const requestedId = command.input?.Key?.id;
+  return [...userRecords.values()].some(
+    (record) => Number(record.id) === Number(requestedId) &&
+      record.recordType === "USER"
+  );
+}
+
 function createToken(user) {
   return jwt.sign(
-    { role: user.role },
+    { role: user.role, dbid: user.dbid },
     process.env.JWT_SECRET,
     {
       subject: user.id,
@@ -328,7 +350,7 @@ before(async () => {
 
     // Authentication and userRepository use the DynamoDB mock.
     userRecords.set(user.id, {
-      id: 100000 + userRecords.size,
+      id: user.dbid,
       recordType: "USER",
       userId: user.id,
       sourceId: user.id,
@@ -1781,6 +1803,9 @@ test("Unknown API endpoint returns 404", async () => {
 test("Global error handler returns a safe 500 response", async () => {
   const originalMockSend = dynamoDB.send;
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -1808,6 +1833,9 @@ test("Global error handler returns a safe 500 response", async () => {
 test("Delete ticket handles a DynamoDB failure", async () => {
   const originalMockSend = dynamoDB.send;
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -1834,6 +1862,9 @@ test("Delete ticket handles a DynamoDB failure", async () => {
 async function assertNotificationRouteFails(path, method = "GET") {
   const originalMockSend = dynamoDB.send;
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2183,6 +2214,9 @@ test("Activity history handles a DynamoDB failure", async () => {
 
   // Simulate a DynamoDB failure.
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2215,6 +2249,9 @@ test("Ticket update handles a DynamoDB failure", async () => {
   const originalMockSend = dynamoDB.send;
 
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2246,6 +2283,9 @@ test("Ticket assignment handles a DynamoDB failure", async () => {
   const originalMockSend = dynamoDB.send;
 
   dynamoDB.send = async (command) => {
+    if (isAuthenticationUserLookup(command)) {
+      return originalMockSend(command);
+    }
     if (command.constructor.name === "ScanCommand" &&
         command.input?.ExpressionAttributeValues?.[":userType"] === "USER") {
       return originalMockSend(command);
@@ -2277,4 +2317,77 @@ test("Ticket assignment handles a DynamoDB failure", async () => {
   } finally {
     dynamoDB.send = originalMockSend;
   }
+});
+
+
+test("Admin can retrieve the analytics overview", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview",
+    tokens.admin
+  );
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.success, true);
+  assert.ok(result.data);
+  assert.equal(result.data.tickets.total, tickets.size);
+  assert.equal(result.data.engineers.total, 2);
+});
+
+test("Non-admin users cannot retrieve the analytics overview", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview",
+    tokens.employeeA
+  );
+  const result = await response.json();
+
+  assert.equal(response.status, 403);
+  assert.equal(result.success, false);
+});
+
+
+test("Analytics rejects impossible calendar dates", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview?from=2026-02-30",
+    tokens.admin
+  );
+  const result = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(result.success, false);
+  assert.match(result.message, /valid YYYY-MM-DD/);
+});
+
+test("Analytics rejects a reversed date range", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview?from=2026-12-20&to=2026-12-01",
+    tokens.admin
+  );
+  const result = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(result.success, false);
+  assert.match(result.message, /on or before/);
+});
+
+test("Analytics overview returns trend and data-quality fields", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview",
+    tokens.admin
+  );
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(result.data.tickets.trend));
+  assert.equal(result.data.tickets.dataQuality.missingCreationTimestamp, 0);
+  assert.ok(result.data.appointments.modeCounts);
+  assert.ok(result.data.appointments.categoryCounts);
+  assert.ok(result.data.incidents.severityCounts);
+  assert.ok(result.data.tickets.currentSla);
+  assert.ok(result.data.engineers.workload.every((engineer) =>
+    Object.hasOwn(engineer, "averageFirstResponseMs") &&
+    Object.hasOwn(engineer, "averageFirstResolutionMs")
+  ));
 });

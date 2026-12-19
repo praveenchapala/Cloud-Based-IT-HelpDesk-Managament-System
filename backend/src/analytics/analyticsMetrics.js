@@ -7,6 +7,15 @@ function timestamp(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function isValidDateOnly(value) {
+  if (typeof value !== "string" || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) {
+    return false;
+  }
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value;
+}
+
 export function isTicketRecord(item) {
   if (!item || typeof item !== "object") return false;
   if (item.recordType === "TICKET") return true;
@@ -24,9 +33,8 @@ export function isTicketRecord(item) {
 
 export function getTicketCreatedAt(ticket) {
   if (timestamp(ticket?.createdAt) !== null) return ticket.createdAt;
-  if (typeof ticket?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ticket.date)) {
-    const date = new Date(`${ticket.date}T00:00:00.000Z`);
-    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  if (isValidDateOnly(ticket?.date)) {
+    return `${ticket.date}T00:00:00.000Z`;
   }
   return null;
 }
@@ -47,15 +55,15 @@ export function getReopenCount(ticket) {
 }
 
 export function getDateRange(from, to) {
-  const start = from ? timestamp(`${from}T00:00:00.000Z`) : null;
-  const end = to ? timestamp(`${to}T00:00:00.000Z`) : null;
-
-  if (from && (start === null || !/^\d{4}-\d{2}-\d{2}$/.test(from))) {
+  if (from && !isValidDateOnly(from)) {
     throw new Error("from must be a valid YYYY-MM-DD date");
   }
-  if (to && (end === null || !/^\d{4}-\d{2}-\d{2}$/.test(to))) {
+  if (to && !isValidDateOnly(to)) {
     throw new Error("to must be a valid YYYY-MM-DD date");
   }
+
+  const start = from ? timestamp(`${from}T00:00:00.000Z`) : null;
+  const end = to ? timestamp(`${to}T00:00:00.000Z`) : null;
   if (start !== null && end !== null && start > end) {
     throw new Error("from must be on or before to");
   }
@@ -93,12 +101,20 @@ function getSlaOutcome(completedAt, deadlineAt) {
 
 export function summarizeTickets(records, filters = {}) {
   const range = getDateRange(filters.from, filters.to);
-  const tickets = (Array.isArray(records) ? records : [])
+  const candidateTickets = (Array.isArray(records) ? records : [])
     .filter(isTicketRecord)
-    .map((ticket) => ({ ...ticket, analyticsCreatedAt: getTicketCreatedAt(ticket) }))
-    .filter((ticket) => inRange(ticket.analyticsCreatedAt, range))
     .filter((ticket) => !filters.department || ticket.department === filters.department)
-    .filter((ticket) => !filters.priority || ticket.priority === filters.priority);
+    .filter((ticket) => !filters.priority || ticket.priority === filters.priority)
+    .map((ticket) => ({ ...ticket, analyticsCreatedAt: getTicketCreatedAt(ticket) }));
+  const hasDateFilter = Boolean(filters.from || filters.to);
+  const tickets = candidateTickets.filter((ticket) =>
+    hasDateFilter
+      ? inRange(ticket.analyticsCreatedAt, range)
+      : true
+  );
+  const missingCreationTimestamp = candidateTickets.filter(
+    (ticket) => timestamp(ticket.analyticsCreatedAt) === null
+  ).length;
 
   const statusCounts = Object.fromEntries(TICKET_STATUSES.map((status) => [status, 0]));
   const priorityCounts = Object.fromEntries(TICKET_PRIORITIES.map((priority) => [priority, 0]));
@@ -126,7 +142,9 @@ export function summarizeTickets(records, filters = {}) {
     if (created !== null && firstResponse !== null && firstResponse >= created) {
       responseDurationsMs.push(firstResponse - created);
     }
-    const responseOutcome = getSlaOutcome(ticket.firstResponseAt, ticket.slaResponseDueAt);
+    const responseOutcome = created !== null && firstResponse !== null && firstResponse >= created
+      ? getSlaOutcome(ticket.firstResponseAt, ticket.slaResponseDueAt)
+      : null;
     if (responseOutcome) {
       responseEligible++;
       if (responseOutcome === "MET") responseMet++;
@@ -136,7 +154,9 @@ export function summarizeTickets(records, filters = {}) {
     if (created !== null && firstResolution !== null && firstResolution >= created) {
       resolutionDurationsMs.push(firstResolution - created);
     }
-    const resolutionOutcome = getSlaOutcome(firstResolutionAt, ticket.slaResolutionDueAt);
+    const resolutionOutcome = created !== null && firstResolution !== null && firstResolution >= created
+      ? getSlaOutcome(firstResolutionAt, ticket.slaResolutionDueAt)
+      : null;
     if (resolutionOutcome) {
       resolutionEligible++;
       if (resolutionOutcome === "MET") resolutionMet++;
@@ -167,8 +187,7 @@ export function summarizeTickets(records, filters = {}) {
       averageDurationMs: average(resolutionDurationsMs)
     },
     dataQuality: {
-      missingCreationTimestamp: (Array.isArray(records) ? records : []).filter(isTicketRecord)
-        .filter((ticket) => timestamp(getTicketCreatedAt(ticket)) === null).length
+      missingCreationTimestamp
     }
   };
 }

@@ -10,10 +10,12 @@ import IncidentCommandCenter from "./components/IncidentCommandCenter";
 import TechnicianManagement from "./components/TechnicianManagement";
 import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
+import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
+  BarChart3,
   ArrowDownRight,
   ArrowUpRight,
   Bell,
@@ -628,6 +630,8 @@ function App() {
       ? "Create ticket"
       : activePage === "Tickets"
         ? isAdmin ? "All tickets" : isSupportEngineer ? "Assigned tickets" : "My tickets"
+        : activePage === "Analytics"
+          ? "Analytics overview"
         : activePage === "Ticket Details"
           ? "Ticket details"
           : activePage === "Incidents"
@@ -727,6 +731,13 @@ function App() {
             <LayoutDashboard size={19} />
             <span>Dashboard</span>
           </button>
+
+          {isAdmin && (
+            <button className={`nav-link ${activePage === "Analytics" ? "active" : ""}`} onClick={() => navigate("Analytics")}>
+              <BarChart3 size={19} />
+              <span>Analytics</span>
+            </button>
+          )}
 
           <button
             className={`nav-link ${activePage === "Tickets" ? "active" : ""}`}
@@ -1017,6 +1028,8 @@ function App() {
               onFilterStatus={(status) => { setStatusFilter(status); setPriorityFilter("All"); setSearch(""); navigate("Tickets"); }}
             />
           )}
+
+          {activePage === "Analytics" && isAdmin && <AnalyticsDashboard />}
 
           {activePage === "Tickets" && (
             <TicketsPage
