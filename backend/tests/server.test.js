@@ -110,6 +110,7 @@ const originalTicket = {
   department: "IT",
   priority: "Medium",
   status: "Open",
+  createdAt: "2026-01-15T10:00:00.000Z",
   description: "Automated security test ticket",
   assignedTo: users.supportB.email,
   assignedAt: null,
