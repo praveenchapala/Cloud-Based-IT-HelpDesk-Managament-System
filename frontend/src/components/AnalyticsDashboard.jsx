@@ -126,7 +126,7 @@ export default function AnalyticsDashboard() {
       <section className="analytics-filters" aria-label="Analytics filters">
         <label>From<input type="date" value={filters.from} max={filters.to || undefined} onChange={(event) => setFilters((previous) => ({ ...previous, from: event.target.value }))} /></label>
         <label>To<input type="date" value={filters.to} min={filters.from || undefined} onChange={(event) => setFilters((previous) => ({ ...previous, to: event.target.value }))} /></label>
-        <label>Department<input value={filters.department} maxLength={100} placeholder="All departments" onChange={(event) => setFilters((previous) => ({ ...previous, department: event.target.value }))} /></label>
+        <label>Ticket department<input value={filters.department} maxLength={100} placeholder="All departments" onChange={(event) => setFilters((previous) => ({ ...previous, department: event.target.value }))} /></label>
         <label>Priority
           <select value={filters.priority} onChange={(event) => setFilters((previous) => ({ ...previous, priority: event.target.value }))}>
             <option value="">All priorities</option>
@@ -169,7 +169,23 @@ export default function AnalyticsDashboard() {
             </section>
             <ChartPanel title="Incidents by severity" data={incidentSeverities} dataKey="count" />
             <ChartPanel title="Appointments by status" data={appointmentStatuses} dataKey="count" />
+            <ChartPanel
+              title="Current SLA state"
+              data={Object.entries(data.currentSla?.overall || {}).map(([name, count]) => ({ name, count }))}
+              dataKey="count"
+            />
           </div>
+          <section className="analytics-panel analytics-wide">
+            <h3>Current SLA risk and compliance</h3>
+            <div className="analytics-duration">
+              <div><span>At-risk tickets</span><strong>{number(data.currentSla?.atRisk)}</strong></div>
+              <div><span>Breached tickets</span><strong>{number(data.currentSla?.breached)}</strong></div>
+              <div><span>Paused tickets</span><strong>{number(data.currentSla?.paused)}</strong></div>
+              <div><span>Response SLA met</span><strong>{number(data.currentSla?.response?.MET)}</strong></div>
+              <div><span>Resolution SLA met</span><strong>{number(data.currentSla?.resolution?.MET)}</strong></div>
+              <div><span>Tickets without SLA</span><strong>{number(data.currentSla?.overall?.NO_SLA)}</strong></div>
+            </div>
+          </section>
 
           <section className="analytics-panel analytics-wide">
             <h3>Appointment delivery</h3>
