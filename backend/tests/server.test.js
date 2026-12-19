@@ -2383,5 +2383,11 @@ test("Analytics overview returns trend and data-quality fields", async () => {
   assert.ok(Array.isArray(result.data.tickets.trend));
   assert.equal(result.data.tickets.dataQuality.missingCreationTimestamp, 0);
   assert.ok(result.data.appointments.modeCounts);
+  assert.ok(result.data.appointments.categoryCounts);
   assert.ok(result.data.incidents.severityCounts);
+  assert.ok(result.data.tickets.currentSla);
+  assert.ok(result.data.engineers.workload.every((engineer) =>
+    Object.hasOwn(engineer, "averageFirstResponseMs") &&
+    Object.hasOwn(engineer, "averageFirstResolutionMs")
+  ));
 });
