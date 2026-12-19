@@ -101,12 +101,20 @@ function getSlaOutcome(completedAt, deadlineAt) {
 
 export function summarizeTickets(records, filters = {}) {
   const range = getDateRange(filters.from, filters.to);
-  const tickets = (Array.isArray(records) ? records : [])
+  const candidateTickets = (Array.isArray(records) ? records : [])
     .filter(isTicketRecord)
-    .map((ticket) => ({ ...ticket, analyticsCreatedAt: getTicketCreatedAt(ticket) }))
-    .filter((ticket) => inRange(ticket.analyticsCreatedAt, range))
     .filter((ticket) => !filters.department || ticket.department === filters.department)
-    .filter((ticket) => !filters.priority || ticket.priority === filters.priority);
+    .filter((ticket) => !filters.priority || ticket.priority === filters.priority)
+    .map((ticket) => ({ ...ticket, analyticsCreatedAt: getTicketCreatedAt(ticket) }));
+  const hasDateFilter = Boolean(filters.from || filters.to);
+  const tickets = candidateTickets.filter((ticket) =>
+    hasDateFilter
+      ? inRange(ticket.analyticsCreatedAt, range)
+      : true
+  );
+  const missingCreationTimestamp = candidateTickets.filter(
+    (ticket) => timestamp(ticket.analyticsCreatedAt) === null
+  ).length;
 
   const statusCounts = Object.fromEntries(TICKET_STATUSES.map((status) => [status, 0]));
   const priorityCounts = Object.fromEntries(TICKET_PRIORITIES.map((priority) => [priority, 0]));
@@ -175,8 +183,7 @@ export function summarizeTickets(records, filters = {}) {
       averageDurationMs: average(resolutionDurationsMs)
     },
     dataQuality: {
-      missingCreationTimestamp: (Array.isArray(records) ? records : []).filter(isTicketRecord)
-        .filter((ticket) => timestamp(getTicketCreatedAt(ticket)) === null).length
+      missingCreationTimestamp
     }
   };
 }
