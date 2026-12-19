@@ -3,6 +3,7 @@ import { ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
 import {
   getDateRange,
+  getFirstResolutionAt,
   getTicketCreatedAt,
   isTicketRecord,
   summarizeTickets
@@ -81,6 +82,13 @@ function filterCreatedRecords(records, filters) {
   return records.filter((record) => matchesCohort(record, filters, "createdAt"));
 }
 
+function averageDuration(values) {
+  const valid = values.filter((value) => value !== null && Number.isFinite(value));
+  return valid.length
+    ? Math.round(valid.reduce((sum, value) => sum + value, 0) / valid.length)
+    : null;
+}
+
 function buildEngineerWorkload(engineers, tickets) {
   return engineers.map((engineer) => {
     const email = String(engineer.email || "").trim().toLowerCase();
@@ -98,6 +106,16 @@ function buildEngineerWorkload(engineers, tickets) {
       activeTickets,
       resolvedTickets: assigned.filter((ticket) => ticket.status === "Resolved").length,
       totalAssigned: assigned.length,
+      averageFirstResponseMs: averageDuration(assigned.map((ticket) => {
+        const created = timestamp(getTicketCreatedAt(ticket));
+        const response = timestamp(ticket.firstResponseAt);
+        return created !== null && response !== null && response >= created ? response - created : null;
+      })),
+      averageFirstResolutionMs: averageDuration(assigned.map((ticket) => {
+        const created = timestamp(getTicketCreatedAt(ticket));
+        const resolved = timestamp(getFirstResolutionAt(ticket));
+        return created !== null && resolved !== null && resolved >= created ? resolved - created : null;
+      })),
       utilizationRate: capacity ? Number(((activeTickets / capacity) * 100).toFixed(1)) : null
     };
   }).sort((a, b) => b.activeTickets - a.activeTickets);
@@ -265,6 +283,7 @@ export function createAnalyticsRouter({ authenticateToken, authorizeRoles }) {
             total: appointments.length,
             statusCounts: appointmentStatusCounts,
             modeCounts: appointmentModeCounts,
+            categoryCounts: countBy(appointments, "category"),
             remote: appointments.filter((item) => item.mode === "REMOTE").length,
             inPerson: appointments.filter((item) => item.mode === "IN_PERSON").length,
             averageDurationMs: appointmentDurations.length
