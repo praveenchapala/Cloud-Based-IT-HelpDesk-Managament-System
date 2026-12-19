@@ -2346,3 +2346,42 @@ test("Non-admin users cannot retrieve the analytics overview", async () => {
   assert.equal(response.status, 403);
   assert.equal(result.success, false);
 });
+
+
+test("Analytics rejects impossible calendar dates", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview?from=2026-02-30",
+    tokens.admin
+  );
+  const result = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(result.success, false);
+  assert.match(result.message, /valid YYYY-MM-DD/);
+});
+
+test("Analytics rejects a reversed date range", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview?from=2026-12-20&to=2026-12-01",
+    tokens.admin
+  );
+  const result = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(result.success, false);
+  assert.match(result.message, /on or before/);
+});
+
+test("Analytics overview returns trend and data-quality fields", async () => {
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/overview",
+    tokens.admin
+  );
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(result.data.tickets.trend));
+  assert.equal(result.data.tickets.dataQuality.missingCreationTimestamp, 0);
+  assert.ok(result.data.appointments.modeCounts);
+  assert.ok(result.data.incidents.severityCounts);
+});
