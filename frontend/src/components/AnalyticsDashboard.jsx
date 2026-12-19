@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Activity, AlertTriangle, CalendarCheck, CheckCircle2, Clock3, RefreshCw, Ticket, Users } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getAnalyticsOverview } from "../services/api";
+import "./analytics.css";
 
 const initialFilters = { from: "", to: "", department: "", priority: "" };
 const number = (value) => new Intl.NumberFormat("en-IN").format(value || 0);
