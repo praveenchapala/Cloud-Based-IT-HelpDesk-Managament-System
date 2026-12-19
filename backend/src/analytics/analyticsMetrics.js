@@ -1,0 +1,183 @@
+const TICKET_STATUSES = ["Open", "In Progress", "Waiting for User", "Resolved"];
+const TICKET_PRIORITIES = ["Critical", "High", "Medium", "Low"];
+
+function timestamp(value) {
+  if (typeof value !== "string" && !(value instanceof Date)) return null;
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function isTicketRecord(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.recordType === "TICKET") return true;
+  if (item.recordType) return false;
+
+  // Legacy tickets predate recordType. Require the same identifying fields
+  // used by the existing incident and SLA backfill logic.
+  return (
+    typeof item.title === "string" &&
+    typeof item.description === "string" &&
+    typeof item.status === "string" &&
+    typeof item.priority === "string"
+  );
+}
+
+export function getTicketCreatedAt(ticket) {
+  if (timestamp(ticket?.createdAt) !== null) return ticket.createdAt;
+  if (typeof ticket?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ticket.date)) {
+    const date = new Date(`${ticket.date}T00:00:00.000Z`);
+    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+  }
+  return null;
+}
+
+export function getFirstResolutionAt(ticket) {
+  const history = Array.isArray(ticket?.resolutionHistory)
+    ? ticket.resolutionHistory
+    : [];
+  const first = history.find((entry) => timestamp(entry?.resolvedAt) !== null);
+  if (first) return first.resolvedAt;
+  return timestamp(ticket?.resolvedAt) !== null ? ticket.resolvedAt : null;
+}
+
+export function getReopenCount(ticket) {
+  return Array.isArray(ticket?.resolutionHistory)
+    ? ticket.resolutionHistory.filter((entry) => timestamp(entry?.reopenedAt) !== null).length
+    : 0;
+}
+
+export function getDateRange(from, to) {
+  const start = from ? timestamp(`${from}T00:00:00.000Z`) : null;
+  const end = to ? timestamp(`${to}T00:00:00.000Z`) : null;
+
+  if (from && (start === null || !/^\d{4}-\d{2}-\d{2}$/.test(from))) {
+    throw new Error("from must be a valid YYYY-MM-DD date");
+  }
+  if (to && (end === null || !/^\d{4}-\d{2}-\d{2}$/.test(to))) {
+    throw new Error("to must be a valid YYYY-MM-DD date");
+  }
+  if (start !== null && end !== null && start > end) {
+    throw new Error("from must be on or before to");
+  }
+
+  return {
+    start,
+    // End date is inclusive for API users; compare against next UTC midnight.
+    endExclusive: end === null ? null : end + 24 * 60 * 60 * 1000
+  };
+}
+
+function inRange(value, range) {
+  const time = timestamp(value);
+  if (time === null) return false;
+  return (range.start === null || time >= range.start) &&
+    (range.endExclusive === null || time < range.endExclusive);
+}
+
+function increment(target, key) {
+  target[key] = (target[key] || 0) + 1;
+}
+
+function average(values) {
+  return values.length
+    ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
+    : null;
+}
+
+function getSlaOutcome(completedAt, deadlineAt) {
+  const completed = timestamp(completedAt);
+  const deadline = timestamp(deadlineAt);
+  if (completed === null || deadline === null) return null;
+  return completed <= deadline ? "MET" : "BREACHED";
+}
+
+export function summarizeTickets(records, filters = {}) {
+  const range = getDateRange(filters.from, filters.to);
+  const tickets = (Array.isArray(records) ? records : [])
+    .filter(isTicketRecord)
+    .map((ticket) => ({ ...ticket, analyticsCreatedAt: getTicketCreatedAt(ticket) }))
+    .filter((ticket) => inRange(ticket.analyticsCreatedAt, range))
+    .filter((ticket) => !filters.department || ticket.department === filters.department)
+    .filter((ticket) => !filters.priority || ticket.priority === filters.priority);
+
+  const statusCounts = Object.fromEntries(TICKET_STATUSES.map((status) => [status, 0]));
+  const priorityCounts = Object.fromEntries(TICKET_PRIORITIES.map((priority) => [priority, 0]));
+  const departmentCounts = {};
+  const responseDurationsMs = [];
+  const resolutionDurationsMs = [];
+  let responseEligible = 0;
+  let responseMet = 0;
+  let responseBreached = 0;
+  let resolutionEligible = 0;
+  let resolutionMet = 0;
+  let resolutionBreached = 0;
+  let reopenedTickets = 0;
+
+  for (const ticket of tickets) {
+    if (Object.hasOwn(statusCounts, ticket.status)) increment(statusCounts, ticket.status);
+    if (Object.hasOwn(priorityCounts, ticket.priority)) increment(priorityCounts, ticket.priority);
+    increment(departmentCounts, ticket.department || "Unspecified");
+
+    const created = timestamp(ticket.analyticsCreatedAt);
+    const firstResponse = timestamp(ticket.firstResponseAt);
+    const firstResolutionAt = getFirstResolutionAt(ticket);
+    const firstResolution = timestamp(firstResolutionAt);
+
+    if (created !== null && firstResponse !== null && firstResponse >= created) {
+      responseDurationsMs.push(firstResponse - created);
+    }
+    const responseOutcome = getSlaOutcome(ticket.firstResponseAt, ticket.slaResponseDueAt);
+    if (responseOutcome) {
+      responseEligible++;
+      if (responseOutcome === "MET") responseMet++;
+      else responseBreached++;
+    }
+
+    if (created !== null && firstResolution !== null && firstResolution >= created) {
+      resolutionDurationsMs.push(firstResolution - created);
+    }
+    const resolutionOutcome = getSlaOutcome(firstResolutionAt, ticket.slaResolutionDueAt);
+    if (resolutionOutcome) {
+      resolutionEligible++;
+      if (resolutionOutcome === "MET") resolutionMet++;
+      else resolutionBreached++;
+    }
+
+    if (getReopenCount(ticket) > 0) reopenedTickets++;
+  }
+
+  return {
+    total: tickets.length,
+    statusCounts,
+    priorityCounts,
+    departmentCounts,
+    reopenedTickets,
+    response: {
+      eligible: responseEligible,
+      met: responseMet,
+      breached: responseBreached,
+      complianceRate: responseEligible ? Number(((responseMet / responseEligible) * 100).toFixed(1)) : null,
+      averageDurationMs: average(responseDurationsMs)
+    },
+    resolution: {
+      eligible: resolutionEligible,
+      met: resolutionMet,
+      breached: resolutionBreached,
+      complianceRate: resolutionEligible ? Number(((resolutionMet / resolutionEligible) * 100).toFixed(1)) : null,
+      averageDurationMs: average(resolutionDurationsMs)
+    },
+    dataQuality: {
+      missingCreationTimestamp: (Array.isArray(records) ? records : []).filter(isTicketRecord)
+        .filter((ticket) => timestamp(getTicketCreatedAt(ticket)) === null).length
+    }
+  };
+}
+
+export const analyticsMetricDefinitions = Object.freeze({
+  ticketCohort: "Tickets are included when their creation timestamp falls within the inclusive UTC date range.",
+  legacyTicket: "A record without recordType is treated as a legacy ticket only when title, description, status and priority are strings.",
+  firstResponse: "The first recorded staff response timestamp is compared with the stored response deadline.",
+  firstResolution: "The first resolvedAt entry in resolutionHistory is used; resolvedAt is a fallback for older records.",
+  slaCompliance: "Compliance is calculated only from records with both a valid completion timestamp and the corresponding stored SLA deadline.",
+  reopening: "A ticket is counted as reopened when at least one resolutionHistory entry contains a valid reopenedAt timestamp."
+});
