@@ -2,6 +2,7 @@
 import { randomUUID, createHash } from "node:crypto";
 
 import {
+  GetCommand,
   ScanCommand,
   PutCommand,
   UpdateCommand
@@ -11,17 +12,13 @@ import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
 
 const USER_RECORD_TYPE = "USER";
 
-// Exported because server.js imports this constant.
 export const VALID_AVAILABILITY_STATUSES = [
   "AVAILABLE",
   "BUSY",
   "UNAVAILABLE"
 ];
 
-// --------------------------------------------------
-// GENERATE UNIQUE USER PARTITION KEY
-// --------------------------------------------------
-
+// Generate a deterministic numeric DynamoDB partition key.
 function generateUserPartitionKey(email, attempt = 0) {
   const hash = createHash("sha256")
     .update(`${email}:${attempt}`)
@@ -30,10 +27,7 @@ function generateUserPartitionKey(email, attempt = 0) {
   return hash.readUIntBE(0, 6) + 1;
 }
 
-// --------------------------------------------------
-// SCAN USERS FROM DYNAMODB
-// --------------------------------------------------
-
+// Scan user records with pagination support.
 async function scanUsers(
   filterExpression,
   expressionValues,
@@ -48,11 +42,9 @@ async function scanUsers(
         TableName: TABLE_NAME,
         FilterExpression: filterExpression,
         ExpressionAttributeValues: expressionValues,
-
         ...(Object.keys(expressionNames).length > 0
           ? { ExpressionAttributeNames: expressionNames }
           : {}),
-
         ...(lastEvaluatedKey
           ? { ExclusiveStartKey: lastEvaluatedKey }
           : {})
@@ -61,16 +53,13 @@ async function scanUsers(
 
     users.push(...(result.Items || []));
     lastEvaluatedKey = result.LastEvaluatedKey;
-
   } while (lastEvaluatedKey);
 
   return users;
 }
 
-// --------------------------------------------------
-// FIND USER BY EMAIL
-// --------------------------------------------------
-
+// Find a user by email.
+// Supports both new deterministic IDs and existing legacy IDs.
 export async function findUserByEmail(email) {
   const normalizedEmail = String(email || "")
     .trim()
@@ -78,7 +67,39 @@ export async function findUserByEmail(email) {
 
   if (!normalizedEmail) return null;
 
-  const users = await scanUsers(
+  // STEP 1: Try direct DynamoDB partition-key lookups.
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const id = generateUserPartitionKey(
+      normalizedEmail,
+      attempt
+    );
+
+    const result = await dynamoDB.send(
+      new GetCommand({
+        TableName: TABLE_NAME,
+        Key: { id }
+      })
+    );
+
+    const item = result.Item;
+
+    if (
+      item?.recordType === USER_RECORD_TYPE &&
+      String(item.email || "").trim().toLowerCase() ===
+        normalizedEmail
+    ) {
+      return item;
+    }
+
+    // Registration stops at the first unused key.
+    // Continue to the legacy lookup if that key is unused.
+    if (!item) break;
+  }
+
+  // STEP 2: Legacy fallback.
+  // Older accounts may have IDs generated using a different method.
+  // Scan the table to find those accounts by email.
+  const legacyUsers = await scanUsers(
     "#recordType = :userType AND #email = :email",
     {
       ":userType": USER_RECORD_TYPE,
@@ -90,13 +111,10 @@ export async function findUserByEmail(email) {
     }
   );
 
-  return users[0] || null;
+  return legacyUsers[0] || null;
 }
 
-// --------------------------------------------------
-// FIND USER BY USER ID
-// --------------------------------------------------
-
+// Find user using the stable application UUID.
 export async function findUserByUserId(userId) {
   if (!userId) return null;
 
@@ -115,10 +133,7 @@ export async function findUserByUserId(userId) {
   return users[0] || null;
 }
 
-// --------------------------------------------------
-// FIND ACTIVE STAFF
-// --------------------------------------------------
-
+// Find active administrators and support engineers.
 export async function findActiveStaff(excludedUserId = "") {
   const users = await scanUsers(
     "#recordType = :userType AND #isActive = :active AND (#role = :admin OR #role = :support)",
@@ -136,14 +151,11 @@ export async function findActiveStaff(excludedUserId = "") {
   );
 
   return users.filter(
-    (user) => user.userId !== excludedUserId
+    user => user.userId !== excludedUserId
   );
 }
 
-// --------------------------------------------------
-// FIND ACTIVE ADMINS
-// --------------------------------------------------
-
+// Find active administrators.
 export async function findActiveAdmins() {
   return scanUsers(
     "#recordType = :userType AND #isActive = :active AND #role = :admin",
@@ -160,10 +172,7 @@ export async function findActiveAdmins() {
   );
 }
 
-// --------------------------------------------------
-// FIND ACTIVE SUPPORT ENGINEER BY EMAIL
-// --------------------------------------------------
-
+// Find an active support engineer by email.
 export async function findActiveSupportEngineer(email) {
   const user = await findUserByEmail(email);
 
@@ -178,10 +187,7 @@ export async function findActiveSupportEngineer(email) {
   return user;
 }
 
-// --------------------------------------------------
-// FIND ALL SUPPORT ENGINEERS
-// --------------------------------------------------
-
+// Find all support engineers.
 export async function findSupportEngineers() {
   const users = await scanUsers(
     "#recordType = :userType AND #role = :support",
@@ -202,18 +208,10 @@ export async function findSupportEngineers() {
   );
 }
 
-// --------------------------------------------------
-// UPDATE TECHNICIAN PROFILE
-// ADMIN ONLY - AUTHORIZATION IS HANDLED IN SERVER.JS
-// --------------------------------------------------
-
+// Update support engineer profile.
 export async function updateTechnicianProfile(
   userId,
-  {
-    skills,
-    supportDepartment,
-    maxActiveTickets
-  }
+  { skills, supportDepartment, maxActiveTickets }
 ) {
   const user = await findUserByUserId(userId);
 
@@ -228,20 +226,14 @@ export async function updateTechnicianProfile(
   const result = await dynamoDB.send(
     new UpdateCommand({
       TableName: TABLE_NAME,
-
-      Key: {
-        id: user.id
-      },
-
+      Key: { id: user.id },
       UpdateExpression: `
         SET #skills = :skills,
             #department = :department,
             #capacity = :capacity
       `,
-
       ConditionExpression:
         "#recordType = :recordType AND #userId = :userId AND #role = :role",
-
       ExpressionAttributeNames: {
         "#skills": "skills",
         "#department": "supportDepartment",
@@ -250,7 +242,6 @@ export async function updateTechnicianProfile(
         "#userId": "userId",
         "#role": "role"
       },
-
       ExpressionAttributeValues: {
         ":skills": skills,
         ":department": supportDepartment,
@@ -259,7 +250,6 @@ export async function updateTechnicianProfile(
         ":userId": userId,
         ":role": "SUPPORT_ENGINEER"
       },
-
       ReturnValues: "ALL_NEW"
     })
   );
@@ -267,21 +257,15 @@ export async function updateTechnicianProfile(
   return result.Attributes;
 }
 
-// --------------------------------------------------
-// UPDATE TECHNICIAN AVAILABILITY
-// ADMIN OR TECHNICIAN SELF-SERVICE
-// --------------------------------------------------
-
+// Update support engineer availability.
 export async function updateTechnicianAvailability(
   userId,
   availabilityStatus
 ) {
-  if (
-    !VALID_AVAILABILITY_STATUSES.includes(
-      availabilityStatus
-    )
-  ) {
-    throw new Error("Invalid technician availability status.");
+  if (!VALID_AVAILABILITY_STATUSES.includes(availabilityStatus)) {
+    throw new Error(
+      "Invalid technician availability status."
+    );
   }
 
   const user = await findUserByUserId(userId);
@@ -297,31 +281,23 @@ export async function updateTechnicianAvailability(
   const result = await dynamoDB.send(
     new UpdateCommand({
       TableName: TABLE_NAME,
-
-      Key: {
-        id: user.id
-      },
-
+      Key: { id: user.id },
       UpdateExpression:
         "SET #availability = :availability",
-
       ConditionExpression:
         "#recordType = :recordType AND #userId = :userId AND #role = :role",
-
       ExpressionAttributeNames: {
         "#availability": "availabilityStatus",
         "#recordType": "recordType",
         "#userId": "userId",
         "#role": "role"
       },
-
       ExpressionAttributeValues: {
         ":availability": availabilityStatus,
         ":recordType": USER_RECORD_TYPE,
         ":userId": userId,
         ":role": "SUPPORT_ENGINEER"
       },
-
       ReturnValues: "ALL_NEW"
     })
   );
@@ -329,10 +305,7 @@ export async function updateTechnicianAvailability(
   return result.Attributes;
 }
 
-// --------------------------------------------------
-// CREATE USER
-// --------------------------------------------------
-
+// Create a new user.
 export async function createUser({
   name,
   email,
@@ -359,6 +332,7 @@ export async function createUser({
     throw new Error("Invalid user role.");
   }
 
+  // Check both new and legacy accounts before registration.
   const existingUser = await findUserByEmail(
     normalizedEmail
   );
@@ -367,25 +341,19 @@ export async function createUser({
     const error = new Error(
       "An account with this email already exists"
     );
-
     error.code = "USER_EMAIL_EXISTS";
     throw error;
   }
 
   const userId = randomUUID();
-  const maxAttempts = 100;
 
-  for (
-    let attempt = 0;
-    attempt < maxAttempts;
-    attempt++
-  ) {
+  // Allocate a unique deterministic partition key.
+  for (let attempt = 0; attempt < 100; attempt++) {
     const item = {
       id: generateUserPartitionKey(
         normalizedEmail,
         attempt
       ),
-
       recordType: USER_RECORD_TYPE,
       userId,
       sourceId: userId,
@@ -407,13 +375,12 @@ export async function createUser({
       );
 
       return item;
-
     } catch (error) {
       if (
         error.name === "ConditionalCheckFailedException"
       ) {
-        // Check whether a concurrent request registered
-        // the same email.
+        // Another record already occupies this numeric ID.
+        // Check whether it is actually a duplicate account.
         const duplicate = await findUserByEmail(
           normalizedEmail
         );
@@ -422,7 +389,6 @@ export async function createUser({
           const duplicateError = new Error(
             "An account with this email already exists"
           );
-
           duplicateError.code = "USER_EMAIL_EXISTS";
           throw duplicateError;
         }
@@ -439,14 +405,11 @@ export async function createUser({
   );
 
   error.code = "USER_ID_ALLOCATION_FAILED";
+
   throw error;
 }
 
-// --------------------------------------------------
-// CONVERT DATABASE USER TO PUBLIC USER
-// NEVER EXPOSE PASSWORD HASH
-// --------------------------------------------------
-
+// Convert DynamoDB user record to public user object.
 export function toPublicUser(user) {
   if (!user) return null;
 
@@ -457,18 +420,13 @@ export function toPublicUser(user) {
     role: user.role,
     is_active: Number(user.is_active),
     created_at: user.created_at,
-
-    // Technician profile fields
     skills: Array.isArray(user.skills)
       ? user.skills
       : [],
-
     supportDepartment:
       user.supportDepartment || null,
-
     availabilityStatus:
       user.availabilityStatus || "UNAVAILABLE",
-
     maxActiveTickets:
       Number(user.maxActiveTickets) || 0
   };
