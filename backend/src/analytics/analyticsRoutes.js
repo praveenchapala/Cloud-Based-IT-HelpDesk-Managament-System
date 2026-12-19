@@ -36,8 +36,8 @@ export function createAnalyticsRouter({ authenticateToken, authorizeRoles }) {
   router.get("/overview", authenticateToken, authorizeRoles("ADMIN"), async (req, res, next) => {
     try {
       const { from, to, department, priority } = req.query;
-      if (from && !/^\\d{4}-\\d{2}-\\d{2}$/.test(from)) return res.status(400).json({ success: false, message: "from must use YYYY-MM-DD." });
-      if (to && !/^\\d{4}-\\d{2}-\\d{2}$/.test(to)) return res.status(400).json({ success: false, message: "to must use YYYY-MM-DD." });
+      if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return res.status(400).json({ success: false, message: "from must use YYYY-MM-DD." });
+      if (to && !/^\d{4}-\d{2}-\d{2}$/.test(to)) return res.status(400).json({ success: false, message: "to must use YYYY-MM-DD." });
       if (department && (typeof department !== "string" || department.length > 100)) return res.status(400).json({ success: false, message: "Invalid department filter." });
       if (priority && !["Low", "Medium", "High", "Critical"].includes(priority)) return res.status(400).json({ success: false, message: "Invalid priority filter." });
 
