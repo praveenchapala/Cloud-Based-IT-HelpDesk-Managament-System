@@ -56,6 +56,7 @@ const [
 const users = {
   employeeA: {
     id: "test-employee-a",
+    dbid: 100000,
     name: "Employee A",
     email: "employee-a@test.com",
     role: "EMPLOYEE"
@@ -63,6 +64,7 @@ const users = {
 
   employeeB: {
     id: "test-employee-b",
+    dbid: 100001,
     name: "Employee B",
     email: "employee-b@test.com",
     role: "EMPLOYEE"
@@ -70,6 +72,7 @@ const users = {
 
   supportA: {
     id: "test-support-a",
+    dbid: 100002,
     name: "Support Engineer A",
     email: "support-a@test.com",
     role: "SUPPORT_ENGINEER"
@@ -77,6 +80,7 @@ const users = {
 
   supportB: {
     id: "test-support-b",
+    dbid: 100003,
     name: "Support Engineer B",
     email: "support-b@test.com",
     role: "SUPPORT_ENGINEER"
@@ -84,6 +88,7 @@ const users = {
 
   admin: {
     id: "test-admin",
+    dbid: 100004,
     name: "Test Admin",
     email: "admin@test.com",
     role: "ADMIN"
@@ -133,11 +138,12 @@ dynamoDB.send = async (command) => {
 
   switch (commandName) {
     case "GetCommand": {
-      const ticket = tickets.get(input.Key.id);
-
-      return {
-        Item: ticket ? structuredClone(ticket) : undefined
-      };
+      const key = input.Key.id;
+      const ticket = tickets.get(key);
+      const user = Array.from(userRecords.values()).find(record => record.id === key);
+      const notification = Array.from(notificationRecords.values()).find(record => record.id === key);
+      const item = ticket || user || notification;
+      return { Item: item ? structuredClone(item) : undefined };
     }
 
     case "ScanCommand": {
@@ -257,7 +263,7 @@ dynamoDB.send = async (command) => {
 
 function createToken(user) {
   return jwt.sign(
-    { role: user.role },
+    { role: user.role, dbid: user.dbid },
     process.env.JWT_SECRET,
     {
       subject: user.id,
@@ -328,7 +334,7 @@ before(async () => {
 
     // Authentication and userRepository use the DynamoDB mock.
     userRecords.set(user.id, {
-      id: 100000 + userRecords.size,
+      id: user.dbid,
       recordType: "USER",
       userId: user.id,
       sourceId: user.id,
