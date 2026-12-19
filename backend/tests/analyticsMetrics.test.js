@@ -129,3 +129,24 @@ test("documents metric definitions for reporting consistency", () => {
   assert.match(analyticsMetricDefinitions.firstResolution, /first resolvedAt/);
   assert.match(analyticsMetricDefinitions.slaCompliance, /stored SLA deadline/);
 });
+
+
+test("includes legacy tickets with missing creation dates when unfiltered and reports data quality", () => {
+  const records = [
+    {
+      recordType: "TICKET",
+      title: "Undated ticket",
+      description: "Legacy record",
+      status: "Open",
+      priority: "Medium",
+      department: "IT"
+    }
+  ];
+  const unfiltered = summarizeTickets(records);
+  assert.equal(unfiltered.total, 1);
+  assert.equal(unfiltered.dataQuality.missingCreationTimestamp, 1);
+
+  const dateFiltered = summarizeTickets(records, { from: "2026-12-01" });
+  assert.equal(dateFiltered.total, 0);
+  assert.equal(dateFiltered.dataQuality.missingCreationTimestamp, 1);
+});
