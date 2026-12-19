@@ -193,8 +193,14 @@ dynamoDB.send = async (command) => {
         };
       }
 
+      // An unfiltered Scan represents the shared DynamoDB table.
+      // Keep every record type available to analytics and admin endpoints.
       return {
-        Items: Array.from(tickets.values()).map(item => structuredClone(item))
+        Items: [
+          ...tickets.values(),
+          ...userRecords.values(),
+          ...notificationRecords.values()
+        ].map(item => structuredClone(item))
       };
     }
 
