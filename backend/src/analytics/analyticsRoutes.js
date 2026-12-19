@@ -1,7 +1,16 @@
 import express from "express";
 import { ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
-import { isTicketRecord, summarizeTickets } from "./analyticsMetrics.js";
+import {
+  getDateRange,
+  getTicketCreatedAt,
+  isTicketRecord,
+  summarizeTickets
+} from "./analyticsMetrics.js";
+
+const ACTIVE_TICKET_STATUSES = new Set(["Open", "In Progress", "Waiting for User"]);
+const TERMINAL_INCIDENT_STATUSES = new Set(["RESOLVED", "CLOSED", "DISMISSED"]);
+const VALID_PRIORITIES = new Set(["Low", "Medium", "High", "Critical"]);
 
 async function scanAllRecords() {
   const records = [];
@@ -17,17 +26,99 @@ async function scanAllRecords() {
   return records;
 }
 
-function applyCommonFilters(records, filters) {
-  const ticketSummary = summarizeTickets(records, filters);
-  const tickets = records.filter(isTicketRecord).filter((ticket) => {
-    const created = ticket.createdAt || (ticket.date ? `${ticket.date}T00:00:00.000Z` : null);
-    if (filters.from && (!created || created < `${filters.from}T00:00:00.000Z`)) return false;
-    if (filters.to && (!created || created >= new Date(new Date(`${filters.to}T00:00:00.000Z`).getTime() + 86400000).toISOString())) return false;
+function timestamp(value) {
+  if (typeof value !== "string" && !(value instanceof Date)) return null;
+  const parsed = new Date(value).getTime();
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function matchesCohort(record, filters, dateField = "createdAt") {
+  const dateValue = dateField === "ticketCreatedAt"
+    ? getTicketCreatedAt(record)
+    : record?.[dateField];
+  const time = timestamp(dateValue);
+  const range = getDateRange(filters.from, filters.to);
+  if (range.start !== null && (time === null || time < range.start)) return false;
+  if (range.endExclusive !== null && (time === null || time >= range.endExclusive)) return false;
+  return true;
+}
+
+function buildTrend(tickets, filters) {
+  const counts = new Map();
+  for (const ticket of tickets) {
+    const createdAt = getTicketCreatedAt(ticket);
+    const time = timestamp(createdAt);
+    if (time === null) continue;
+    const day = new Date(time).toISOString().slice(0, 10);
+    counts.set(day, (counts.get(day) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, count]) => ({ date, count }));
+}
+
+function countBy(records, field, fallback = "Unknown") {
+  const counts = {};
+  for (const record of records) {
+    const key = typeof record?.[field] === "string" && record[field].trim()
+      ? record[field].trim()
+      : fallback;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  return counts;
+}
+
+function filterTickets(records, filters) {
+  return records.filter(isTicketRecord).filter((ticket) => {
+    if (!matchesCohort(ticket, filters, "ticketCreatedAt")) return false;
     if (filters.department && ticket.department !== filters.department) return false;
     if (filters.priority && ticket.priority !== filters.priority) return false;
     return true;
   });
-  return { ticketSummary, tickets };
+}
+
+function filterCreatedRecords(records, filters) {
+  return records.filter((record) => matchesCohort(record, filters, "createdAt"));
+}
+
+function buildEngineerWorkload(engineers, tickets) {
+  return engineers.map((engineer) => {
+    const email = String(engineer.email || "").trim().toLowerCase();
+    const assigned = email
+      ? tickets.filter((ticket) => String(ticket.assignedTo || "").trim().toLowerCase() === email)
+      : [];
+    const activeTickets = assigned.filter((ticket) => ACTIVE_TICKET_STATUSES.has(ticket.status)).length;
+    const capacityValue = Number(engineer.maxActiveTickets);
+    const capacity = Number.isFinite(capacityValue) && capacityValue > 0 ? capacityValue : null;
+    return {
+      userId: engineer.userId || engineer.sourceId || null,
+      name: engineer.name || engineer.email || "Support engineer",
+      availabilityStatus: engineer.availabilityStatus || "UNKNOWN",
+      capacity,
+      activeTickets,
+      resolvedTickets: assigned.filter((ticket) => ticket.status === "Resolved").length,
+      totalAssigned: assigned.length,
+      utilizationRate: capacity ? Number(((activeTickets / capacity) * 100).toFixed(1)) : null
+    };
+  }).sort((a, b) => b.activeTickets - a.activeTickets);
+}
+
+function validateFilters(query) {
+  const { from, to, department, priority } = query;
+  if (from !== undefined && typeof from !== "string") return "from must use YYYY-MM-DD.";
+  if (to !== undefined && typeof to !== "string") return "to must use YYYY-MM-DD.";
+  if (department !== undefined && (typeof department !== "string" || !department.trim() || department.length > 100)) {
+    return "Invalid department filter.";
+  }
+  if (priority !== undefined && (typeof priority !== "string" || !VALID_PRIORITIES.has(priority))) {
+    return "Invalid priority filter.";
+  }
+  try {
+    getDateRange(from, to);
+  } catch (error) {
+    return error.message;
+  }
+  return null;
 }
 
 export function createAnalyticsRouter({ authenticateToken, authorizeRoles }) {
@@ -35,62 +126,89 @@ export function createAnalyticsRouter({ authenticateToken, authorizeRoles }) {
 
   router.get("/overview", authenticateToken, authorizeRoles("ADMIN"), async (req, res, next) => {
     try {
-      const { from, to, department, priority } = req.query;
-      if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return res.status(400).json({ success: false, message: "from must use YYYY-MM-DD." });
-      if (to && !/^\d{4}-\d{2}-\d{2}$/.test(to)) return res.status(400).json({ success: false, message: "to must use YYYY-MM-DD." });
-      if (department && (typeof department !== "string" || department.length > 100)) return res.status(400).json({ success: false, message: "Invalid department filter." });
-      if (priority && !["Low", "Medium", "High", "Critical"].includes(priority)) return res.status(400).json({ success: false, message: "Invalid priority filter." });
+      const validationError = validateFilters(req.query);
+      if (validationError) {
+        return res.status(400).json({ success: false, message: validationError });
+      }
 
+      const filters = {
+        from: req.query.from,
+        to: req.query.to,
+        department: req.query.department?.trim(),
+        priority: req.query.priority
+      };
       const records = await scanAllRecords();
-      const { ticketSummary, tickets } = applyCommonFilters(records, { from, to, department, priority });
-      const incidents = records.filter((item) => item.recordType === "INCIDENT");
-      const appointments = records.filter((item) => item.recordType === "APPOINTMENT");
-      const engineers = records.filter((item) => item.recordType === "USER" && item.role === "SUPPORT_ENGINEER");
-      const activeStatuses = new Set(["Open", "In Progress", "Waiting for User"]);
+      const tickets = filterTickets(records, filters);
+      const ticketSummary = summarizeTickets(tickets, {});
+      const allIncidents = records.filter((item) => item?.recordType === "INCIDENT");
+      const incidents = filterCreatedRecords(allIncidents, filters);
+      const allAppointments = records.filter((item) => item?.recordType === "APPOINTMENT");
+      const appointments = filterCreatedRecords(allAppointments, filters);
+      const engineers = records.filter((item) =>
+        item?.recordType === "USER" && item.role === "SUPPORT_ENGINEER"
+      );
+
       const resolved = tickets.filter((ticket) => ticket.status === "Resolved").length;
-      const incidentStatusCounts = {};
-      const incidentSeverityCounts = {};
-      for (const incident of incidents) {
-        incidentStatusCounts[incident.status || "Unknown"] = (incidentStatusCounts[incident.status || "Unknown"] || 0) + 1;
-        incidentSeverityCounts[incident.severity || "Unknown"] = (incidentSeverityCounts[incident.severity || "Unknown"] || 0) + 1;
-      }
-      const appointmentStatusCounts = {};
-      for (const appointment of appointments) {
-        const status = appointment.status || "Unknown";
-        appointmentStatusCounts[status] = (appointmentStatusCounts[status] || 0) + 1;
-      }
-      const workload = engineers.map((engineer) => {
-        const assigned = tickets.filter((ticket) => String(ticket.assignedTo || "").toLowerCase() === String(engineer.email || "").toLowerCase());
-        return {
-          userId: engineer.userId,
-          name: engineer.name || engineer.email || "Support engineer",
-          availabilityStatus: engineer.availabilityStatus || "UNKNOWN",
-          capacity: Number(engineer.maxActiveTickets) || null,
-          activeTickets: assigned.filter((ticket) => activeStatuses.has(ticket.status)).length,
-          resolvedTickets: assigned.filter((ticket) => ticket.status === "Resolved").length,
-          totalAssigned: assigned.length
-        };
-      }).sort((a, b) => b.activeTickets - a.activeTickets);
+      const active = tickets.filter((ticket) => ACTIVE_TICKET_STATUSES.has(ticket.status)).length;
+      const incidentStatusCounts = countBy(incidents, "status");
+      const incidentSeverityCounts = countBy(incidents, "severity");
+      const appointmentStatusCounts = countBy(appointments, "status");
+      const appointmentModeCounts = countBy(appointments, "mode");
+      const workload = buildEngineerWorkload(engineers, tickets);
+
+      const appointmentDurations = appointments
+        .map((item) => {
+          const start = timestamp(item.scheduledStart);
+          const end = timestamp(item.scheduledEnd);
+          return start !== null && end !== null && end >= start ? end - start : null;
+        })
+        .filter((value) => value !== null);
 
       return res.status(200).json({
         success: true,
         generatedAt: new Date().toISOString(),
-        filters: { from: from || null, to: to || null, department: department || null, priority: priority || null },
+        timezone: "UTC",
+        filters: {
+          from: filters.from || null,
+          to: filters.to || null,
+          department: filters.department || null,
+          priority: filters.priority || null
+        },
         data: {
           tickets: {
             ...ticketSummary,
             resolved,
-            active: tickets.filter((ticket) => activeStatuses.has(ticket.status)).length,
-            resolutionRate: ticketSummary.total ? Number(((resolved / ticketSummary.total) * 100).toFixed(1)) : 0
+            active,
+            resolutionRate: ticketSummary.total
+              ? Number(((resolved / ticketSummary.total) * 100).toFixed(1))
+              : 0,
+            trend: buildTrend(tickets, filters)
           },
-          incidents: { total: incidents.length, active: incidents.filter((item) => !["RESOLVED", "CLOSED", "DISMISSED"].includes(item.status)).length, statusCounts: incidentStatusCounts, severityCounts: incidentSeverityCounts, affectedTickets: incidents.reduce((sum, item) => sum + (Number(item.affectedTicketCount) || 0), 0) },
-          appointments: { total: appointments.length, statusCounts: appointmentStatusCounts, remote: appointments.filter((item) => item.mode === "REMOTE").length, inPerson: appointments.filter((item) => item.mode === "IN_PERSON").length },
-          engineers: { total: engineers.length, workload }
+          incidents: {
+            total: incidents.length,
+            active: incidents.filter((item) => !TERMINAL_INCIDENT_STATUSES.has(String(item.status || "").toUpperCase())).length,
+            statusCounts: incidentStatusCounts,
+            severityCounts: incidentSeverityCounts,
+            affectedTickets: incidents.reduce((sum, item) => sum + (Number(item.affectedTicketCount) || 0), 0)
+          },
+          appointments: {
+            total: appointments.length,
+            statusCounts: appointmentStatusCounts,
+            modeCounts: appointmentModeCounts,
+            remote: appointments.filter((item) => item.mode === "REMOTE").length,
+            inPerson: appointments.filter((item) => item.mode === "IN_PERSON").length,
+            averageDurationMs: appointmentDurations.length
+              ? Math.round(appointmentDurations.reduce((sum, value) => sum + value, 0) / appointmentDurations.length)
+              : null
+          },
+          engineers: {
+            total: engineers.length,
+            workload
+          }
         }
       });
     } catch (error) {
-      if (error.message?.includes("must be")) return res.status(400).json({ success: false, message: error.message });
-      next(error);
+      return next(error);
     }
   });
 
