@@ -109,6 +109,9 @@ export default function AnalyticsDashboard() {
   const appointmentStatuses = report?.appointments
     ? Object.entries(report.appointments.statusCounts || {}).map(([name, count]) => ({ name, count }))
     : [];
+  const appointmentCategories = report?.appointments
+    ? Object.entries(report.appointments.categoryCounts || {}).map(([name, count]) => ({ name, count }))
+    : [];
 
   return (
     <div className="analytics-page">
@@ -169,6 +172,7 @@ export default function AnalyticsDashboard() {
             </section>
             <ChartPanel title="Incidents by severity" data={incidentSeverities} dataKey="count" />
             <ChartPanel title="Appointments by status" data={appointmentStatuses} dataKey="count" />
+            <ChartPanel title="Appointments by category" data={appointmentCategories} dataKey="count" />
             <ChartPanel
               title="Current SLA state"
               data={Object.entries(data.currentSla?.overall || {}).map(([name, count]) => ({ name, count }))}
@@ -202,7 +206,7 @@ export default function AnalyticsDashboard() {
             {report.engineers?.workload?.length ? (
               <div className="analytics-table-wrap">
                 <table className="analytics-table">
-                  <thead><tr><th>Engineer</th><th>Availability</th><th>Active</th><th>Resolved</th><th>Capacity</th><th>Utilization</th></tr></thead>
+                  <thead><tr><th>Engineer</th><th>Availability</th><th>Active</th><th>Resolved</th><th>Capacity</th><th>Utilization</th><th>Avg. response</th><th>Avg. resolution</th></tr></thead>
                   <tbody>
                     {report.engineers.workload.map((person, index) => (
                       <tr key={person.userId || person.name || index}>
@@ -212,6 +216,8 @@ export default function AnalyticsDashboard() {
                         <td>{number(person.resolvedTickets)}</td>
                         <td>{person.capacity ?? "Not set"}</td>
                         <td>{person.utilizationRate == null ? "N/A" : `${person.utilizationRate}%`}</td>
+                        <td>{duration(person.averageFirstResponseMs)}</td>
+                        <td>{duration(person.averageFirstResolutionMs)}</td>
                       </tr>
                     ))}
                   </tbody>
