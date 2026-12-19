@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { createChatRouter } from "./routes/chatRoutes.js";
 import { createIncidentRouter } from "./routes/incidentRoutes.js";
 import { createAppointmentRouter } from "./routes/appointmentRoutes.js";
+import { createAnalyticsRouter } from "./analytics/analyticsRoutes.js";
 import { evaluateTicketForIncident } from "./incidentCorrelationService.js";
 import { getNextSlaActionAt, runSlaSweep, slaSchedulerConfig } from "./slaSchedulerService.js";
 import express from "express";
@@ -980,6 +981,7 @@ app.use("/api/incidents", createIncidentRouter({ authenticateToken }));
 // IT SUPPORT APPOINTMENT BOOKING API
 // --------------------------------------------------
 app.use("/api/appointments", createAppointmentRouter({ authenticateToken }));
+app.use("/api/analytics", createAnalyticsRouter({ authenticateToken, authorizeRoles }));
 
 // --------------------------------------------------
 // HEALTH CHECK (PUBLIC)
