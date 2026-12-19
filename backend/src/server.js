@@ -15,7 +15,6 @@ import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
 
 import {
   findUserByEmail,
-  findUserByUserId,
   findActiveStaff,
   findActiveSupportEngineer,
   findSupportEngineers,
@@ -456,11 +455,14 @@ app.post("/api/auth/login", async (req, res, next) => {
     }
 
     const token = jwt.sign(
-      { role: user.role },
+      {
+        role: user.role,
+        dbid: user.id
+      },
       process.env.JWT_SECRET,
       {
-        // The UUID is the stable application identity; the numeric id is
-        // only the DynamoDB partition key.
+        // UUID remains the stable application identity.
+        // dbid enables direct DynamoDB authentication lookups.
         subject: user.userId,
         expiresIn: process.env.JWT_EXPIRES_IN || "1d",
         algorithm: "HS256"
@@ -536,11 +538,31 @@ const authenticateToken = async (req, res, next) => {
   }
 
   try {
-    // Always load the current user and role from DynamoDB. Do not trust
-    // the role embedded in an old JWT.
-    const storedUser = await findUserByUserId(decoded.sub);
+    const databaseId = Number(decoded.dbid);
 
-    if (!storedUser) {
+    if (!Number.isSafeInteger(databaseId) || databaseId <= 0) {
+      return res.status(401).json({
+        success: false,
+        message: "Please log in again."
+      });
+    }
+
+    // Direct lookup using the DynamoDB partition key.
+    const result = await dynamoDB.send(
+      new GetCommand({
+        TableName: TABLE_NAME,
+        Key: { id: databaseId }
+      })
+    );
+
+    const storedUser = result.Item;
+
+    // Verify both record type and stable UUID; never trust JWT role alone.
+    if (
+      !storedUser ||
+      storedUser.recordType !== "USER" ||
+      storedUser.userId !== decoded.sub
+    ) {
       return res.status(401).json({
         success: false,
         message: "User account not found."
