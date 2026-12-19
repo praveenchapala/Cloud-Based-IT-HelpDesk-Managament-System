@@ -135,9 +135,12 @@ function buildCurrentSlaSummary(tickets) {
     const responseStatus = currentSlaStatus(
       ticket, "slaResponseDueAt", ticket.firstResponseAt, "responseMinutes", now
     );
+    const firstResolution = Array.isArray(ticket.resolutionHistory)
+      ? ticket.resolutionHistory.find((entry) => timestamp(entry?.resolvedAt) !== null)?.resolvedAt
+      : null;
     const resolutionStatus = currentSlaStatus(
       ticket, "slaResolutionDueAt",
-      ticket.resolutionHistory?.find((entry) => timestamp(entry?.resolvedAt) !== null)?.resolvedAt || ticket.resolvedAt,
+      firstResolution || ticket.resolvedAt,
       "resolutionMinutes", now
     );
     response[responseStatus]++;
