@@ -8,10 +8,10 @@ import { getNextSlaActionAt, runSlaSweep, slaSchedulerConfig } from "./slaSchedu
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { randomBytes } from "node:crypto";
+import nodemailer from "nodemailer";
 import nodemailer from "nodemailer";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
