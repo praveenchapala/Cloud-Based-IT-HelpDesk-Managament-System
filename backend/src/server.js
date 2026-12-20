@@ -12,7 +12,6 @@ import { randomUUID, createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
-import nodemailer from "nodemailer";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
 
