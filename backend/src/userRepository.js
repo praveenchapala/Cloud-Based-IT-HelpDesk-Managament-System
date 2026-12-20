@@ -460,3 +460,69 @@ export function toPublicUser(user) {
       Number(user.maxActiveTickets) || 0
   };
 }
+
+
+// Store only a SHA-256 hash of each reset token; never persist the raw token.
+export async function storePasswordResetToken(userId, tokenHash, expiresAt) {
+  const user = await findUserByUserId(userId);
+  if (!user || user.recordType !== USER_RECORD_TYPE) return null;
+  const result = await dynamoDB.send(new UpdateCommand({
+    TableName: TABLE_NAME,
+    Key: { id: user.id },
+    UpdateExpression: "SET #tokenHash = :tokenHash, #expiresAt = :expiresAt",
+    ConditionExpression: "#recordType = :recordType AND #userId = :userId",
+    ExpressionAttributeNames: {
+      "#tokenHash": "passwordResetTokenHash",
+      "#expiresAt": "passwordResetExpiresAt",
+      "#recordType": "recordType",
+      "#userId": "userId"
+    },
+    ExpressionAttributeValues: {
+      ":tokenHash": tokenHash,
+      ":expiresAt": expiresAt,
+      ":recordType": USER_RECORD_TYPE,
+      ":userId": userId
+    },
+    ReturnValues: "ALL_NEW"
+  }));
+  return result.Attributes;
+}
+
+// Conditional update ensures a reset token can be consumed only once.
+export async function consumePasswordResetToken(tokenHash, passwordHash, now = Date.now()) {
+  const matches = await scanUsers(
+    "#recordType = :type AND #tokenHash = :hash",
+    { ":type": USER_RECORD_TYPE, ":hash": tokenHash },
+    { "#recordType": "recordType", "#tokenHash": "passwordResetTokenHash" }
+  );
+  const user = matches.find(item => Number(item.passwordResetExpiresAt) > now);
+  if (!user) return false;
+  try {
+    await dynamoDB.send(new UpdateCommand({
+      TableName: TABLE_NAME,
+      Key: { id: user.id },
+      UpdateExpression: "SET #password = :password, #changedAt = :changedAt REMOVE #tokenHash, #expiresAt",
+      ConditionExpression: "#recordType = :type AND #userId = :userId AND #tokenHash = :hash AND #expiresAt > :now",
+      ExpressionAttributeNames: {
+        "#password": "password_hash",
+        "#changedAt": "passwordChangedAt",
+        "#tokenHash": "passwordResetTokenHash",
+        "#expiresAt": "passwordResetExpiresAt",
+        "#recordType": "recordType",
+        "#userId": "userId"
+      },
+      ExpressionAttributeValues: {
+        ":password": passwordHash,
+        ":changedAt": new Date(now).toISOString(),
+        ":hash": tokenHash,
+        ":type": USER_RECORD_TYPE,
+        ":userId": user.userId,
+        ":now": now
+      }
+    }));
+    return true;
+  } catch (error) {
+    if (error.name === "ConditionalCheckFailedException") return false;
+    throw error;
+  }
+}
