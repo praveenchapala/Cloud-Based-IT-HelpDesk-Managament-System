@@ -146,6 +146,7 @@ export default function Login() {
               </div>
             </div>
 
+            <p className="auth-login-register" style={{ textAlign: "right", marginBottom: "12px" }}><Link to="/forgot-password">Forgot password?</Link></p>
             <button type="submit" className="auth-login-submit" disabled={loading}>
               {loading ? "Signing you in..." : "Sign in securely"}
               {!loading && <ArrowRight size={17} />}
