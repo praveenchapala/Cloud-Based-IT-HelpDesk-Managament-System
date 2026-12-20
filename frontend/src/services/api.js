@@ -354,3 +354,15 @@ export const getAnalyticsOverview = async (filters = {}) => {
   const response = await API.get('/analytics/overview', { params: filters });
   return response.data;
 };
+
+
+// Password recovery APIs
+export const requestPasswordReset = async (email) => {
+  const response = await API.post("/auth/forgot-password", { email });
+  return response.data;
+};
+
+export const resetPassword = async ({ token, password }) => {
+  const response = await API.post("/auth/reset-password", { token, password });
+  return response.data;
+};
