@@ -14,6 +14,8 @@ import App from "./App.jsx";
 import LandingPage from "./pages/LandingPage.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -31,6 +33,8 @@ createRoot(document.getElementById("root")).render(
             <Route path="/login" element={<Login />} />
 
             <Route path="/register" element={<Register />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/app" element={<App />} />
