@@ -11,6 +11,8 @@ import dotenv from "dotenv";
 import { randomUUID, createHash } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { randomBytes } from "node:crypto";
+import nodemailer from "nodemailer";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
 
@@ -24,7 +26,9 @@ import {
   VALID_AVAILABILITY_STATUSES,
   createUser,
   updateUserProfile,
-  toPublicUser
+  toPublicUser,
+  storePasswordResetToken,
+  consumePasswordResetToken
 } from "./userRepository.js";
 
 import {
@@ -324,6 +328,85 @@ const createActivity = ({
 });
 
 // --------------------------------------------------
+
+const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
+const passwordResetRateBuckets = new Map();
+const PASSWORD_RESET_RATE_WINDOW_MS = 15 * 60 * 1000;
+const PASSWORD_RESET_RATE_LIMIT = 5;
+
+function allowPasswordResetRequest(key) {
+  const now = Date.now();
+  const recent = (passwordResetRateBuckets.get(key) || []).filter(time => now - time < PASSWORD_RESET_RATE_WINDOW_MS);
+  if (recent.length >= PASSWORD_RESET_RATE_LIMIT) {
+    passwordResetRateBuckets.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  passwordResetRateBuckets.set(key, recent);
+  return true;
+}
+
+function createPasswordResetTransport() {
+  const required = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_APP_PASSWORD"];
+  if (required.some(name => !process.env[name])) throw new Error("SMTP configuration is incomplete.");
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT),
+    secure: String(process.env.SMTP_SECURE).toLowerCase() === "true",
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_APP_PASSWORD }
+  });
+}
+
+app.post("/api/auth/forgot-password", async (req, res) => {
+  const generic = { success: true, message: "If an account exists for that email, a password reset link will be sent." };
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const fingerprint = createHash("sha256").update(email || "invalid").digest("hex");
+  if (!allowPasswordResetRequest("ip:" + String(req.ip || "unknown")) ||
+      !allowPasswordResetRequest("email:" + fingerprint)) return res.status(200).json(generic);
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(200).json(generic);
+
+  try {
+    const user = await findUserByEmail(email);
+    if (user && Number(user.is_active) === 1) {
+      const rawToken = randomBytes(32).toString("hex");
+      const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+      await storePasswordResetToken(user.userId, tokenHash, Date.now() + PASSWORD_RESET_TTL_MS);
+      const frontend = (process.env.FRONTEND_URL || "http://localhost:5174").split(",")[0].trim();
+      const resetUrl = new URL("/reset-password", frontend);
+      resetUrl.searchParams.set("token", rawToken);
+      await createPasswordResetTransport().sendMail({
+        from: process.env.SMTP_FROM || "ResolveIT <" + process.env.SMTP_USER + ">",
+        to: user.email,
+        subject: "Reset your ResolveIT password",
+        text: "A password reset was requested for your ResolveIT account. Use this link within 15 minutes: " + resetUrl.toString(),
+        html: '<p>A password reset was requested for your ResolveIT account.</p><p><a href="' + resetUrl.toString() + '">Reset your password</a></p><p>This link expires in 15 minutes. Ignore this email if you did not request it.</p>'
+      });
+    }
+  } catch (error) {
+    console.error("Password reset email delivery failed:", error.message);
+  }
+  return res.status(200).json(generic);
+});
+
+app.post("/api/auth/reset-password", async (req, res, next) => {
+  try {
+    const { token, password } = req.body ?? {};
+    if (typeof token !== "string" || !/^[a-f0-9]{64}$/i.test(token) || typeof password !== "string") {
+      return res.status(400).json({ success: false, message: "This reset link is invalid or has expired." });
+    }
+    if (password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(400).json({ success: false, message: "Password must be at least 8 characters and no more than 72 bytes." });
+    }
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const passwordHash = await bcrypt.hash(password, 12);
+    const consumed = await consumePasswordResetToken(tokenHash, passwordHash);
+    if (!consumed) return res.status(400).json({ success: false, message: "This reset link is invalid or has expired." });
+    return res.status(200).json({ success: true, message: "Password updated successfully. You can now sign in." });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // USER REGISTRATION
 // --------------------------------------------------
 
