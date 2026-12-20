@@ -11,6 +11,7 @@ import dotenv from "dotenv";
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+// Nodemailer sends one-time password recovery links via configured SMTP.
 import nodemailer from "nodemailer";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
