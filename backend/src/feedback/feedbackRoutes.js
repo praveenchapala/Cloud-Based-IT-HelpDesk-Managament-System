@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { classifyFeedback, createFeedbackAction, getAdminFeedback, getFeedbackActions, getFeedbackOverview, getMyFeedback, setFeedbackStatus, submitGeneralFeedback, submitTicketFeedback, updateFeedbackAction } from "./feedbackService.js";
+import { classifyFeedback, createFeedbackAction, getAdminFeedback, getFeedbackActions, getFeedbackOverview, getMyFeedback, setFeedbackStatus, submitFeedbackFollowup, submitGeneralFeedback, submitTicketFeedback, updateFeedbackAction } from "./feedbackService.js";
 
 export function createFeedbackRouter({ authenticateToken, authorizeRoles }) {
   const router = Router();
@@ -7,7 +7,7 @@ export function createFeedbackRouter({ authenticateToken, authorizeRoles }) {
 
   const handle = (fn) => async (req, res, next) => {
     try { await fn(req, res); } catch (error) {
-      const status = error.code === "FORBIDDEN" ? 403 : error.code === "TICKET_NOT_FOUND" ? 404 : error.code === "FEEDBACK_DUPLICATE" || error.code === "FEEDBACK_CONFLICT" ? 409 : error.code?.includes("VALIDATION") || error.code === "TICKET_NOT_RESOLVED" ? 400 : null;
+      const status = error.code === "FORBIDDEN" ? 403 : error.code === "TICKET_NOT_FOUND" ? 404 : error.code === "FEEDBACK_DUPLICATE" || error.code === "FEEDBACK_CONFLICT" ? 409 : error.code?.includes("VALIDATION") || error.code === "TICKET_NOT_RESOLVED" || error.code === "FEEDBACK_NOT_READY" ? 400 : null;
       if (status) return res.status(status).json({ success: false, message: error.message });
       return next(error);
     }
@@ -26,6 +26,11 @@ export function createFeedbackRouter({ authenticateToken, authorizeRoles }) {
   router.get("/my", authorizeRoles("EMPLOYEE"), handle(async (req, res) => {
     const feedback = await getMyFeedback(req.user);
     res.json({ success: true, count: feedback.length, feedback });
+  }));
+
+  router.post("/:feedbackId/follow-up", authorizeRoles("EMPLOYEE"), handle(async (req, res) => {
+    const feedback = await submitFeedbackFollowup({ feedbackId: req.params.feedbackId, employee: req.user, input: req.body || {} });
+    res.json({ success: true, message: "Follow-up response saved.", feedback });
   }));
 
   router.get("/admin/overview", authorizeRoles("ADMIN"), handle(async (_req, res) => {
