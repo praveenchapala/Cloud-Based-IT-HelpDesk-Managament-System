@@ -92,6 +92,13 @@ export async function processServiceRequest(user, requestId, input = {}) {
     comments.push({ eventId: randomUUID(), actorId: String(user.id), actorName: user.name, comment: String(input.comment || "Request completed.").trim(), createdAt: now });
     return updateServiceRequestRecord(request, { requestStatus: "COMPLETED", completedAt: now, comments });
   }
+  if (action === "LINK_TICKET") {
+    if (user?.role !== "EMPLOYEE" || request.requestedByUserId !== String(user.id)) throw fail("Only the requesting employee can link their support ticket.", "FORBIDDEN");
+    if (request.requiresApproval || request.requestStatus !== "SUBMITTED" || request.ticketId) throw fail("This request is not eligible for ticket linking.");
+    const ticketId = input.ticketId;
+    if (ticketId === undefined || ticketId === null || !String(ticketId).trim()) throw fail("A valid support ticket ID is required.");
+    return updateServiceRequestRecord(request, { ticketId: String(ticketId) });
+  }
   if (action === "CANCEL") {
     if (request.requestedByUserId !== String(user.id) || !["PENDING_APPROVAL", "SUBMITTED", "APPROVED"].includes(request.requestStatus)) throw fail("This request cannot be cancelled.", "FORBIDDEN");
     comments.push({ eventId: randomUUID(), actorId: String(user.id), actorName: user.name, comment: String(input.comment || "Cancelled by requester.").trim(), createdAt: now });
