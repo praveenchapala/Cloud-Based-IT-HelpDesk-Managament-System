@@ -494,6 +494,11 @@ function App() {
   function handleInputChange(event) {
     const { name, value } = event.target;
 
+    if (name === "title" && value.trim().length < 3) {
+      setArticleSuggestions([]);
+      setSuggestionsLoading(false);
+    }
+
     setFormData((previous) => ({
       ...previous,
       [name]: value,
