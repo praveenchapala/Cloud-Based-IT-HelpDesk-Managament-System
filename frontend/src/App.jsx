@@ -361,6 +361,10 @@ function App() {
   }
 
   useEffect(() => {
+    if (activePage !== "Knowledge Base") setKnowledgeArticleToOpen(null);
+  }, [activePage]);
+
+  useEffect(() => {
     if (activePage !== "Create Ticket" || formData.title.trim().length < 3) {
       setArticleSuggestions([]);
       setSuggestionsLoading(false);
