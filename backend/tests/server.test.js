@@ -121,6 +121,7 @@ const originalTicket = {
 let tickets = new Map();
 let userRecords = new Map();
 let notificationRecords = new Map();
+let auditRecords = new Map();
 let nextNotificationPartitionId = 900000;
 
 // --------------------------------------------------
@@ -143,7 +144,8 @@ dynamoDB.send = async (command) => {
       const ticket = tickets.get(key);
       const user = Array.from(userRecords.values()).find(record => record.id === key);
       const notification = Array.from(notificationRecords.values()).find(record => record.id === key);
-      const item = ticket || user || notification;
+      const audit = auditRecords.get(key);
+      const item = ticket || user || notification || audit;
       return { Item: item ? structuredClone(item) : undefined };
     }
 
@@ -173,6 +175,14 @@ dynamoDB.send = async (command) => {
         return { Items: matchingUsers.map(item => structuredClone(item)) };
       }
 
+      if (expressionValues[":auditType"] === "USER_AUDIT") {
+        const matchingAudits = Array.from(auditRecords.values()).filter(record =>
+          record.recordType === "USER_AUDIT" &&
+          record.userId === expressionValues[":userId"]
+        );
+        return { Items: matchingAudits.map(item => structuredClone(item)) };
+      }
+
       if (expressionValues[":recordType"] === "NOTIFICATION") {
         let matchingNotifications = Array.from(notificationRecords.values());
         for (const [alias, fieldName] of Object.entries(expressionNames)) {
@@ -200,7 +210,8 @@ dynamoDB.send = async (command) => {
         Items: [
           ...tickets.values(),
           ...userRecords.values(),
-          ...notificationRecords.values()
+          ...notificationRecords.values(),
+          ...auditRecords.values()
         ].map(item => structuredClone(item))
       };
     }
@@ -250,6 +261,44 @@ dynamoDB.send = async (command) => {
         notification.is_read = values[":read"];
       }
       return { Attributes: structuredClone(notification) };
+    }
+
+    case "TransactWriteCommand": {
+      const items = input.TransactItems || [];
+      const update = items.find(item => item.Update)?.Update;
+      const put = items.find(item => item.Put)?.Put;
+      if (!update || !put) throw new Error("Unexpected lifecycle transaction.");
+
+      const currentUser = Array.from(userRecords.values()).find(
+        record => Number(record.id) === Number(update.Key.id)
+      );
+      const audit = structuredClone(put.Item);
+      const existingId = [
+        ...tickets.values(),
+        ...userRecords.values(),
+        ...notificationRecords.values(),
+        ...auditRecords.values()
+      ].some(record => Number(record.id) === Number(audit.id));
+
+      if (existingId || !currentUser ||
+          currentUser.recordType !== "USER" ||
+          currentUser.userId !== update.ExpressionAttributeValues[":userId"] ||
+          Number(currentUser.is_active) !== update.ExpressionAttributeValues[":previousStatus"] ||
+          (Number(currentUser.sessionVersion) || 0) !== update.ExpressionAttributeValues[":previousSessionVersion"]) {
+        const error = new Error("The transaction condition failed.");
+        error.name = "TransactionCanceledException";
+        throw error;
+      }
+
+      const values = update.ExpressionAttributeValues;
+      currentUser.is_active = values[":isActive"];
+      currentUser.sessionVersion = values[":sessionVersion"];
+      currentUser.updated_at = values[":updatedAt"];
+      currentUser.status_changed_at = values[":statusChangedAt"];
+      currentUser.status_changed_by = values[":statusChangedBy"];
+      currentUser.status_change_reason = values[":statusChangeReason"];
+      auditRecords.set(audit.id, audit);
+      return {};
     }
 
     case "DeleteCommand": {
@@ -359,6 +408,7 @@ before(async () => {
       password_hash: "test-password-hash",
       role: user.role,
       is_active: 1,
+      sessionVersion: 0,
       created_at: new Date().toISOString()
     });
   }
@@ -377,6 +427,7 @@ before(async () => {
 beforeEach(() => {
   tickets.clear();
   notificationRecords.clear();
+  auditRecords.clear();
   nextNotificationPartitionId = 900000;
 
   tickets.set(
@@ -2390,4 +2441,95 @@ test("Analytics overview returns trend and data-quality fields", async () => {
     Object.hasOwn(engineer, "averageFirstResponseMs") &&
     Object.hasOwn(engineer, "averageFirstResolutionMs")
   ));
+});
+
+
+// -----------------------------------------------------------------------------
+// USER LIFECYCLE MANAGEMENT TESTS
+// -----------------------------------------------------------------------------
+
+test("Admin can list users without exposing password hashes", async () => {
+  const response = await apiRequest("GET", "/api/admin/users", tokens.admin);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.success, true);
+  assert.ok(result.data.some(user => user.id === users.employeeA.id));
+  assert.ok(result.data.every(user => !Object.hasOwn(user, "password_hash")));
+});
+
+test("Non-admin users cannot list accounts", async () => {
+  const response = await apiRequest("GET", "/api/admin/users", tokens.employeeA);
+  assert.equal(response.status, 403);
+});
+
+test("Unauthenticated users cannot list accounts", async () => {
+  const response = await apiRequest("GET", "/api/admin/users", null);
+  assert.equal(response.status, 401);
+});
+
+test("Admin can deactivate an employee and record an audit event", async () => {
+  const response = await apiRequest("PATCH", `/api/admin/users/${users.employeeA.id}/status`, tokens.admin, {
+    status: "INACTIVE",
+    reason: "Account access revoked for testing."
+  });
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.data.status, "INACTIVE");
+  const stored = userRecords.get(users.employeeA.id);
+  assert.equal(stored.is_active, 0);
+  assert.equal(stored.sessionVersion, 1);
+  const audit = Array.from(auditRecords.values()).find(item => item.userId === users.employeeA.id);
+  assert.equal(audit.action, "ACCOUNT_DEACTIVATED");
+  assert.equal(audit.reason, "Account access revoked for testing.");
+});
+
+test("A deactivated user's existing JWT is rejected", async () => {
+  const target = userRecords.get(users.employeeA.id);
+  target.is_active = 0;
+  target.sessionVersion = 1;
+  const response = await apiRequest("GET", "/api/auth/me", tokens.employeeA);
+  assert.equal(response.status, 401);
+  const result = await response.json();
+  assert.equal(result.code, "SESSION_REVOKED");
+});
+
+test("Admin can retrieve lifecycle audit history", async () => {
+  auditRecords.set(990001, {
+    id: 990001,
+    recordType: "USER_AUDIT",
+    auditId: "audit-employee-a",
+    userId: users.employeeA.id,
+    action: "ACCOUNT_DEACTIVATED",
+    reason: "Test audit entry",
+    performedAt: new Date().toISOString()
+  });
+  const response = await apiRequest("GET", `/api/admin/users/${users.employeeA.id}/history`, tokens.admin);
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.count, 1);
+  assert.equal(result.data[0].reason, "Test audit entry");
+});
+
+test("Account status changes require a reason", async () => {
+  const response = await apiRequest("PATCH", `/api/admin/users/${users.employeeA.id}/status`, tokens.admin, {
+    status: "INACTIVE",
+    reason: " "
+  });
+  assert.equal(response.status, 400);
+});
+
+test("Admin cannot deactivate their own account", async () => {
+  const response = await apiRequest("PATCH", `/api/admin/users/${users.admin.id}/status`, tokens.admin, {
+    status: "INACTIVE",
+    reason: "Testing self deactivation"
+  });
+  assert.equal(response.status, 400);
+});
+
+test("Admin cannot deactivate the last active administrator", async () => {
+  const response = await apiRequest("PATCH", `/api/admin/users/${users.admin.id}/status`, tokens.employeeA, {
+    status: "INACTIVE",
+    reason: "Testing"
+  });
+  assert.equal(response.status, 403);
 });
