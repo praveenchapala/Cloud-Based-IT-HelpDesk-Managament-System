@@ -1482,7 +1482,7 @@ app.post(
       let requester = req.user;
       if (isStaffCreator) {
         const normalizedRequesterEmail = typeof requestedForEmail === "string" ? requestedForEmail.trim().toLowerCase() : "";
-        if (!normalizedRequesterEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedRequesterEmail)) {
+        if (!normalizedRequesterEmail || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(normalizedRequesterEmail)) {
           return res.status(400).json({ success: false, message: "A valid employee email is required when staff create a ticket on someone’s behalf." });
         }
         requester = await findUserByEmail(normalizedRequesterEmail);
