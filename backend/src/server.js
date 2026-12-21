@@ -3,6 +3,7 @@ import { createChatRouter } from "./routes/chatRoutes.js";
 import { createIncidentRouter } from "./routes/incidentRoutes.js";
 import { createAppointmentRouter } from "./routes/appointmentRoutes.js";
 import { createKnowledgeBaseRouter } from "./routes/knowledgeBaseRoutes.js";
+import { createServiceCatalogRouter } from "./routes/serviceCatalogRoutes.js";
 import { createAnalyticsRouter } from "./analytics/analyticsRoutes.js";
 import { evaluateTicketForIncident } from "./incidentCorrelationService.js";
 import { getNextSlaActionAt, runSlaSweep, slaSchedulerConfig } from "./slaSchedulerService.js";
@@ -1080,6 +1081,7 @@ app.use("/api/incidents", createIncidentRouter({ authenticateToken }));
 // --------------------------------------------------
 app.use("/api/appointments", createAppointmentRouter({ authenticateToken }));
 app.use("/api/knowledge-base", createKnowledgeBaseRouter({ authenticateToken }));
+app.use("/api/service-catalog", createServiceCatalogRouter({ authenticateToken }));
 app.use("/api/analytics", createAnalyticsRouter({ authenticateToken, authorizeRoles }));
 
 // --------------------------------------------------
