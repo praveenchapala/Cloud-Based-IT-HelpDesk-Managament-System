@@ -12,6 +12,7 @@ import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import KnowledgeBase from "./components/KnowledgeBase";
+import ServiceCatalog from "./components/ServiceCatalog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -34,6 +35,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ClipboardCheck,
   Send,
   ShieldCheck,
   Ticket,
@@ -799,6 +801,14 @@ function App() {
             <span>Knowledge Base</span>
           </button>
 
+          <button
+            className={`nav-link ${activePage === "Service Catalog" ? "active" : ""}`}
+            onClick={() => navigate("Service Catalog")}
+          >
+            <ClipboardCheck size={19} />
+            <span>Service Catalog</span>
+          </button>
+
           {(isAdmin || isSupportEngineer) && (
             <button
               className={`nav-link ${activePage === "Incidents" ? "active" : ""}`}
@@ -1122,6 +1132,10 @@ function App() {
 
           {activePage === "Knowledge Base" && (
             <KnowledgeBase role={user?.role} initialArticleId={knowledgeArticleToOpen} />
+          )}
+
+          {activePage === "Service Catalog" && (
+            <ServiceCatalog role={user?.role} user={user} onCreateTicket={navigate} />
           )}
 
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
