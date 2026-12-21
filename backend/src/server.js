@@ -673,10 +673,11 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    if (
-      decoded.sessionVersion !== undefined &&
-      Number(decoded.sessionVersion) !== (Number(storedUser.sessionVersion) || 0)
-    ) {
+    const tokenSessionVersion = decoded.sessionVersion === undefined
+      ? 0
+      : Number(decoded.sessionVersion);
+
+    if (tokenSessionVersion !== (Number(storedUser.sessionVersion) || 0)) {
       return res.status(401).json({
         success: false,
         code: "SESSION_REVOKED",
