@@ -93,6 +93,11 @@ export default function EngineerAppointments() {
     void loadAppointments();
   }, [loadAppointments]);
 
+  function refreshAppointments() {
+    setRefreshing(true);
+    void loadAppointments({ silent: true });
+  }
+
   const counts = useMemo(() => ({
     total: appointments.length,
     confirmed: appointments.filter((item) => item.status === "CONFIRMED").length,
@@ -136,7 +141,7 @@ export default function EngineerAppointments() {
         <button
           type="button"
           className="ea-refresh"
-          onClick={() => loadAppointments({ silent: true })}
+          onClick={refreshAppointments}
           disabled={refreshing || loading}
         >
           <RefreshCw size={16} className={refreshing ? "ea-spin" : ""} />
