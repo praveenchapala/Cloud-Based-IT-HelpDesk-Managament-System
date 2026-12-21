@@ -5,7 +5,8 @@ import {
   GetCommand,
   ScanCommand,
   PutCommand,
-  UpdateCommand
+  UpdateCommand,
+  TransactWriteCommand
 } from "@aws-sdk/lib-dynamodb";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
@@ -362,6 +363,7 @@ export async function createUser({
       password_hash: passwordHash,
       role,
       is_active: 1,
+      sessionVersion: 0,
       created_at: new Date().toISOString()
     };
 
@@ -448,6 +450,7 @@ export function toPublicUser(user) {
     email: user.email,
     role: user.role,
     is_active: Number(user.is_active),
+    sessionVersion: Number(user.sessionVersion) || 0,
     created_at: user.created_at,
     skills: Array.isArray(user.skills)
       ? user.skills
@@ -525,4 +528,171 @@ export async function consumePasswordResetToken(tokenHash, passwordHash, now = D
     if (error.name === "ConditionalCheckFailedException") return false;
     throw error;
   }
+}
+
+
+// -----------------------------------------------------------------------------
+// USER LIFECYCLE MANAGEMENT
+// -----------------------------------------------------------------------------
+
+const USER_AUDIT_RECORD_TYPE = "USER_AUDIT";
+const MAX_USER_AUDIT_ID_ATTEMPTS = 100;
+
+function generateAuditPartitionId(auditId, attempt = 0) {
+  const hash = createHash("sha256")
+    .update(`USER_AUDIT:${auditId}:${attempt}`)
+    .digest();
+  return hash.readUIntBE(0, 6) + 1;
+}
+
+export async function listUsers() {
+  const users = await scanUsers(
+    "#recordType = :userType",
+    { ":userType": USER_RECORD_TYPE },
+    { "#recordType": "recordType" }
+  );
+
+  return users.sort((a, b) =>
+    String(a.name || "").localeCompare(String(b.name || ""))
+  );
+}
+
+export async function getUserLifecycleAudit(userId) {
+  const records = [];
+  let lastEvaluatedKey;
+
+  do {
+    const result = await dynamoDB.send(
+      new ScanCommand({
+        TableName: TABLE_NAME,
+        FilterExpression: "#recordType = :auditType AND #userId = :userId",
+        ExpressionAttributeNames: {
+          "#recordType": "recordType",
+          "#userId": "userId"
+        },
+        ExpressionAttributeValues: {
+          ":auditType": USER_AUDIT_RECORD_TYPE,
+          ":userId": userId
+        },
+        ...(lastEvaluatedKey ? { ExclusiveStartKey: lastEvaluatedKey } : {})
+      })
+    );
+
+    records.push(...(result.Items || []));
+    lastEvaluatedKey = result.LastEvaluatedKey;
+  } while (lastEvaluatedKey);
+
+  return records.sort((a, b) =>
+    String(b.performedAt || "").localeCompare(String(a.performedAt || ""))
+  );
+}
+
+export async function changeUserAccountStatus({
+  user,
+  isActive,
+  performedBy,
+  reason
+}) {
+  const now = new Date().toISOString();
+  const auditId = randomUUID();
+  const nextSessionVersion = (Number(user.sessionVersion) || 0) + 1;
+
+  const updatedUser = {
+    ...user,
+    is_active: isActive ? 1 : 0,
+    sessionVersion: nextSessionVersion,
+    updated_at: now,
+    status_changed_at: now,
+    status_changed_by: performedBy.userId,
+    status_change_reason: reason
+  };
+
+  const auditAction = isActive ? "ACCOUNT_ACTIVATED" : "ACCOUNT_DEACTIVATED";
+  const auditRecordBase = {
+    recordType: USER_AUDIT_RECORD_TYPE,
+    auditId,
+    userId: user.userId,
+    action: auditAction,
+    previousStatus: Number(user.is_active) === 1 ? "ACTIVE" : "INACTIVE",
+    newStatus: isActive ? "ACTIVE" : "INACTIVE",
+    reason,
+    performedBy: performedBy.userId,
+    performedByName: performedBy.name,
+    performedAt: now
+  };
+
+  for (let attempt = 0; attempt < MAX_USER_AUDIT_ID_ATTEMPTS; attempt++) {
+    const auditRecord = {
+      ...auditRecordBase,
+      id: generateAuditPartitionId(auditId, attempt)
+    };
+
+    try {
+      await dynamoDB.send(new TransactWriteCommand({
+        TransactItems: [
+          {
+            Update: {
+              TableName: TABLE_NAME,
+              Key: { id: user.id },
+              UpdateExpression: `
+                SET #isActive = :isActive,
+                    #sessionVersion = :sessionVersion,
+                    #updatedAt = :updatedAt,
+                    #statusChangedAt = :statusChangedAt,
+                    #statusChangedBy = :statusChangedBy,
+                    #statusChangeReason = :statusChangeReason
+              `,
+              ConditionExpression:
+                "#recordType = :recordType AND #userId = :userId AND #isActive = :previousStatus AND (attribute_not_exists(#sessionVersion) OR #sessionVersion = :previousSessionVersion)",
+              ExpressionAttributeNames: {
+                "#recordType": "recordType",
+                "#userId": "userId",
+                "#isActive": "is_active",
+                "#sessionVersion": "sessionVersion",
+                "#updatedAt": "updated_at",
+                "#statusChangedAt": "status_changed_at",
+                "#statusChangedBy": "status_changed_by",
+                "#statusChangeReason": "status_change_reason"
+              },
+              ExpressionAttributeValues: {
+                ":recordType": USER_RECORD_TYPE,
+                ":userId": user.userId,
+                ":isActive": isActive ? 1 : 0,
+                ":previousStatus": Number(user.is_active) === 1 ? 1 : 0,
+                ":sessionVersion": nextSessionVersion,
+                ":previousSessionVersion": Number(user.sessionVersion) || 0,
+                ":updatedAt": now,
+                ":statusChangedAt": now,
+                ":statusChangedBy": performedBy.userId,
+                ":statusChangeReason": reason
+              }
+            }
+          },
+          {
+            Put: {
+              TableName: TABLE_NAME,
+              Item: auditRecord,
+              ConditionExpression: "attribute_not_exists(id)"
+            }
+          }
+        ]
+      }));
+
+      return { user: updatedUser, audit: auditRecord };
+    } catch (error) {
+      if (error?.name === "TransactionCanceledException") {
+        // A partition-key collision can be retried; other transaction failures
+        // are concurrency or condition failures and must reach the caller.
+        const existing = await dynamoDB.send(
+          new GetCommand({ TableName: TABLE_NAME, Key: { id: auditRecord.id } })
+        );
+        if (existing.Item) continue;
+      }
+      throw error;
+    }
+  }
+
+  const error = new Error("Unable to allocate a unique user audit identifier.");
+  error.code = "USER_AUDIT_ID_ALLOCATION_FAILED";
+  throw error;
 }

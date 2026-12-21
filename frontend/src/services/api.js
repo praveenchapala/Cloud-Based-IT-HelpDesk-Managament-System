@@ -419,3 +419,33 @@ export const reviewServiceRequest = async (requestId, payload) => {
   const response = await API.patch(`/service-catalog/requests/${encodeURIComponent(requestId)}`, payload);
   return response.data;
 };
+
+
+// -----------------------------------------------------------------------------
+// User lifecycle management (administrator)
+// -----------------------------------------------------------------------------
+
+export const getAdminUsers = async () => {
+  const response = await API.get("/admin/users");
+  return response.data;
+};
+
+export const getAdminUser = async (userId) => {
+  const response = await API.get(`/admin/users/${encodeURIComponent(userId)}`);
+  return response.data;
+};
+
+export const updateAdminUserStatus = async (userId, payload) => {
+  const response = await API.patch(
+    `/admin/users/${encodeURIComponent(userId)}/status`,
+    payload
+  );
+  return response.data;
+};
+
+export const getAdminUserLifecycleHistory = async (userId) => {
+  const response = await API.get(
+    `/admin/users/${encodeURIComponent(userId)}/history`
+  );
+  return response.data;
+};

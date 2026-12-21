@@ -17,7 +17,6 @@ import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
-
 import {
   findUserByEmail,
   findActiveStaff,
@@ -30,7 +29,12 @@ import {
   updateUserProfile,
   toPublicUser,
   storePasswordResetToken,
-  consumePasswordResetToken
+  consumePasswordResetToken,
+  listUsers,
+  findUserByUserId,
+  findActiveAdmins,
+  getUserLifecycleAudit,
+  changeUserAccountStatus
 } from "./userRepository.js";
 
 import {
@@ -558,7 +562,8 @@ app.post("/api/auth/login", async (req, res, next) => {
     const token = jwt.sign(
       {
         role: user.role,
-        dbid: user.id
+        dbid: user.id,
+        sessionVersion: Number(user.sessionVersion) || 0
       },
       process.env.JWT_SECRET,
       {
@@ -668,6 +673,18 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
+    const tokenSessionVersion = decoded.sessionVersion === undefined
+      ? 0
+      : Number(decoded.sessionVersion);
+
+    if (tokenSessionVersion !== (Number(storedUser.sessionVersion) || 0)) {
+      return res.status(401).json({
+        success: false,
+        code: "SESSION_REVOKED",
+        message: "Your session is no longer valid. Please log in again."
+      });
+    }
+
     if (Number(storedUser.is_active) !== 1) {
       return res.status(403).json({
         success: false,
@@ -753,6 +770,180 @@ const authorizeRoles = (...allowedRoles) => (req, res, next) => {
   next();
 };
 
+
+// -----------------------------------------------------------------------------
+// USER LIFECYCLE MANAGEMENT
+// -----------------------------------------------------------------------------
+
+const ACTIVE_TICKET_STATUSES = new Set(["Open", "In Progress", "Waiting for User"]);
+const ACTIVE_APPOINTMENT_STATUSES = new Set(["CONFIRMED", "IN_PROGRESS"]);
+
+app.get(
+  "/api/admin/users",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const users = await listUsers();
+      const data = users.map(user => ({
+        ...toPublicUser(user),
+        status: Number(user.is_active) === 1 ? "ACTIVE" : "INACTIVE",
+        updated_at: user.updated_at || null,
+        status_changed_at: user.status_changed_at || null
+      }));
+      return res.status(200).json({ success: true, count: data.length, data });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+app.get(
+  "/api/admin/users/:userId",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const user = await findUserByUserId(req.params.userId);
+      if (!user || user.recordType !== "USER") {
+        return res.status(404).json({ success: false, message: "User not found." });
+      }
+      return res.status(200).json({
+        success: true,
+        data: {
+          ...toPublicUser(user),
+          status: Number(user.is_active) === 1 ? "ACTIVE" : "INACTIVE",
+          updated_at: user.updated_at || null,
+          status_changed_at: user.status_changed_at || null,
+          status_changed_by: user.status_changed_by || null,
+          status_change_reason: user.status_change_reason || null
+        }
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+app.get(
+  "/api/admin/users/:userId/history",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const user = await findUserByUserId(req.params.userId);
+      if (!user || user.recordType !== "USER") {
+        return res.status(404).json({ success: false, message: "User not found." });
+      }
+      const history = await getUserLifecycleAudit(req.params.userId);
+      return res.status(200).json({ success: true, count: history.length, data: history });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+app.patch(
+  "/api/admin/users/:userId/status",
+  authenticateToken,
+  authorizeRoles("ADMIN"),
+  async (req, res, next) => {
+    try {
+      const { status, reason } = req.body || {};
+      if (!["ACTIVE", "INACTIVE"].includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: "Status must be ACTIVE or INACTIVE."
+        });
+      }
+      if (typeof reason !== "string" || !reason.trim() || reason.trim().length > 500) {
+        return res.status(400).json({
+          success: false,
+          message: "A reason between 1 and 500 characters is required."
+        });
+      }
+
+      const target = await findUserByUserId(req.params.userId);
+      if (!target || target.recordType !== "USER") {
+        return res.status(404).json({ success: false, message: "User not found." });
+      }
+      if (target.userId === req.user.id) {
+        return res.status(400).json({
+          success: false,
+          message: "You cannot change your own account status."
+        });
+      }
+
+      const activating = status === "ACTIVE";
+      const currentlyActive = Number(target.is_active) === 1;
+      if (activating === currentlyActive) {
+        return res.status(409).json({
+          success: false,
+          message: `User account is already ${status.toLowerCase()}.`
+        });
+      }
+
+      if (!activating && target.role === "ADMIN") {
+        const admins = await findActiveAdmins();
+        if (admins.length <= 1) {
+          return res.status(409).json({
+            success: false,
+            code: "LAST_ACTIVE_ADMIN",
+            message: "The last active administrator cannot be deactivated."
+          });
+        }
+      }
+
+      if (!activating && target.role === "SUPPORT_ENGINEER") {
+        const table = await dynamoDB.send(new ScanCommand({ TableName: TABLE_NAME }));
+        const openTickets = (table.Items || []).filter(item =>
+          isTicketRecord(item) &&
+          ACTIVE_TICKET_STATUSES.has(item.status) &&
+          String(item.assignedTo || "").trim().toLowerCase() === String(target.email).trim().toLowerCase()
+        );
+        const activeAppointments = (table.Items || []).filter(item =>
+          item.recordType === "APPOINTMENT" &&
+          String(item.engineerId) === String(target.userId) &&
+          ACTIVE_APPOINTMENT_STATUSES.has(item.status) &&
+          new Date(item.scheduledEnd).getTime() > Date.now()
+        );
+        if (openTickets.length || activeAppointments.length) {
+          return res.status(409).json({
+            success: false,
+            code: "SUPPORT_WORK_REMAINS",
+            message: "Reassign unresolved tickets and upcoming appointments before deactivating this support engineer.",
+            data: { unresolvedTickets: openTickets.length, activeAppointments: activeAppointments.length }
+          });
+        }
+      }
+
+      const result = await changeUserAccountStatus({
+        user: target,
+        isActive: activating,
+        performedBy: { userId: req.user.id, name: req.user.name },
+        reason: reason.trim()
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `User account ${activating ? "activated" : "deactivated"} successfully.`,
+        data: {
+          ...toPublicUser(result.user),
+          status: activating ? "ACTIVE" : "INACTIVE"
+        }
+      });
+    } catch (error) {
+      if (error?.name === "ConditionalCheckFailedException" ||
+          error?.name === "TransactionCanceledException") {
+        return res.status(409).json({
+          success: false,
+          message: "Account status changed concurrently. Refresh the user and try again."
+        });
+      }
+      next(error);
+    }
+  }
+);
 
 // --------------------------------------------------
 // TECHNICIAN PROFILE AND AVAILABILITY APIs

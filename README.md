@@ -47,6 +47,25 @@ The platform is built using a modern full-stack architecture with cloud deployme
 - Protected application routes.
 - Session management.
 
+
+
+### User Lifecycle Management
+
+Administrators can review all employee and support accounts, search and filter by role or status, activate or deactivate accounts with a required reason, and inspect the account lifecycle audit history. Lifecycle status changes are recorded as separate DynamoDB `USER_AUDIT` records and increment the account's session version so existing sessions are rejected after the change.
+
+Account safeguards prevent an administrator from changing their own status, prevent deactivation of the last active administrator, and block support engineer deactivation while open tickets or upcoming appointments remain assigned. Reassign or resolve that work before retrying the status change.
+
+Admin API endpoints:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/admin/users` | List all user accounts |
+| GET | `/api/admin/users/:userId` | Retrieve account details |
+| PATCH | `/api/admin/users/:userId/status` | Activate/deactivate with a reason |
+| GET | `/api/admin/users/:userId/history` | Retrieve lifecycle audit history |
+
+All endpoints require an authenticated administrator session. Public registration continues to create employee accounts only.
+
 ### IT Ticket Management
 - Create and submit support tickets.
 - View and manage tickets.
