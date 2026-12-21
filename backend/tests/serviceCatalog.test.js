@@ -50,7 +50,7 @@ let server, baseUrl;
 before(async()=>{ const app=express(); app.use(express.json()); app.use("/api/service-catalog",createServiceCatalogRouter({authenticateToken})); server=app.listen(0); await once(server,"listening"); baseUrl=`http://127.0.0.1:${server.address().port}`; });
 beforeEach(()=>records.clear());
 after(()=>{dynamoDB.send=originalSend;server?.close();});
-async function request(method,path,role,body){return fetch(baseUrl+path,{method,headers:{"x-test-role":role,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});}
+async function request(method,path,role,body){return fetch(baseUrl+"/api/service-catalog"+path,{method,headers:{"x-test-role":role,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)})});}
 const developerRequest={catalogItemId:"developer-tool-access",answers:{toolName:"Project Aurora",accessLevel:"Write",businessJustification:"I need to contribute code.",duration:"90 days"}};
 
 test("Catalog is available to authenticated users and exposes form fields", async()=>{
