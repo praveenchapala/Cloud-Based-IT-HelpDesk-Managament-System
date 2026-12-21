@@ -62,10 +62,14 @@ export async function getStaffRequests(user, filters = {}) {
   return requests.filter(item => !status || item.requestStatus === status);
 }
 export async function processServiceRequest(user, requestId, input = {}) {
-  if (!staff(user)) throw fail("Only IT staff can process service requests.", "FORBIDDEN");
   const request = await getServiceRequestById(requestId);
   if (!request) throw fail("Service request not found.", "SERVICE_REQUEST_NOT_FOUND");
   const action = input.action;
+  // Requesters may cancel their own eligible requests or link their own direct-support ticket.
+  // All approval and fulfillment actions remain restricted to IT staff.
+  if (!["CANCEL", "LINK_TICKET"].includes(action) && !staff(user)) {
+    throw fail("Only IT staff can process service requests.", "FORBIDDEN");
+  }
   const now = new Date().toISOString();
   const history = [...(request.approvalHistory || [])];
   const comments = [...(request.comments || [])];
