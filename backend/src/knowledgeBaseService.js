@@ -51,7 +51,7 @@ export async function browseKnowledge({ query = "", category = "", includeUnpubl
 export async function readKnowledgeArticle(articleId, { canManage = false } = {}) {
   const article = await getArticleById(articleId);
   if (!article || (!canManage && article.status !== "PUBLISHED")) throw fail("Knowledge article not found.", "KNOWLEDGE_NOT_FOUND");
-  if (article.status === "PUBLISHED") await incrementArticleView(article);
+  if (article.status === "PUBLISHED") return await incrementArticleView(article);
   return article;
 }
 
