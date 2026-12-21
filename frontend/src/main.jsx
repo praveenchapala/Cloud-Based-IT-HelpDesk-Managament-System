@@ -16,6 +16,7 @@ import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+import KnowledgeBasePage from "./pages/KnowledgeBasePage.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 
 import { AuthProvider } from "./context/AuthContext.jsx";
@@ -38,6 +39,7 @@ createRoot(document.getElementById("root")).render(
 
             <Route element={<ProtectedRoute />}>
               <Route path="/app" element={<App />} />
+              <Route path="/knowledge-base" element={<KnowledgeBasePage />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
