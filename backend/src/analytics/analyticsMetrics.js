@@ -192,6 +192,82 @@ export function summarizeTickets(records, filters = {}) {
   };
 }
 
+
+const ACTIVE_EMPLOYEE_STATUSES = new Set(["Open", "In Progress", "Waiting for User"]);
+
+export function summarizeEmployeeTickets(records) {
+  const tickets = (Array.isArray(records) ? records : []).filter(isTicketRecord);
+  const statusCounts = {};
+  const priorityCounts = {};
+  const categoryCounts = {};
+  const createdByMonth = new Map();
+  const resolvedByMonth = new Map();
+  const responseDurations = [];
+  const resolutionDurations = [];
+  let reopenedTickets = 0;
+  let missingCreationTimestamp = 0;
+
+  const addCount = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  const monthKey = (value) => {
+    const time = timestamp(value);
+    return time === null ? null : new Date(time).toISOString().slice(0, 7);
+  };
+
+  for (const ticket of tickets) {
+    const status = String(ticket.status || "Unknown");
+    increment(statusCounts, status);
+    increment(priorityCounts, String(ticket.priority || "Unknown"));
+    const category = ticket.category || ticket.issueCategory || ticket.department || "Unspecified";
+    increment(categoryCounts, String(category));
+
+    const createdAt = getTicketCreatedAt(ticket);
+    const created = timestamp(createdAt);
+    if (created === null) {
+      missingCreationTimestamp++;
+    } else {
+      addCount(createdByMonth, monthKey(createdAt));
+    }
+
+    const firstResponse = timestamp(ticket.firstResponseAt);
+    if (created !== null && firstResponse !== null && firstResponse >= created) {
+      responseDurations.push(firstResponse - created);
+    }
+
+    const firstResolutionAt = getFirstResolutionAt(ticket);
+    const resolved = timestamp(firstResolutionAt);
+    if (created !== null && resolved !== null && resolved >= created) {
+      resolutionDurations.push(resolved - created);
+      addCount(resolvedByMonth, monthKey(firstResolutionAt));
+    }
+    if (getReopenCount(ticket) > 0) reopenedTickets++;
+  }
+
+  const monthKeys = [...new Set([...createdByMonth.keys(), ...resolvedByMonth.keys()])].sort();
+  const monthlyTrend = monthKeys.map((month) => ({
+    month,
+    created: createdByMonth.get(month) || 0,
+    resolved: resolvedByMonth.get(month) || 0
+  }));
+
+  return {
+    total: tickets.length,
+    resolved: tickets.filter((ticket) => ticket.status === "Resolved").length,
+    active: tickets.filter((ticket) => ACTIVE_EMPLOYEE_STATUSES.has(ticket.status)).length,
+    reopened: reopenedTickets,
+    statusCounts,
+    priorityCounts,
+    categoryCounts,
+    averageFirstResponseMs: average(responseDurations),
+    averageResolutionMs: average(resolutionDurations),
+    fastestResolutionMs: resolutionDurations.length ? Math.min(...resolutionDurations) : null,
+    longestResolutionMs: resolutionDurations.length ? Math.max(...resolutionDurations) : null,
+    responseSampleSize: responseDurations.length,
+    resolutionSampleSize: resolutionDurations.length,
+    monthlyTrend,
+    dataQuality: { missingCreationTimestamp }
+  };
+}
+
 export const analyticsMetricDefinitions = Object.freeze({
   ticketCohort: "Tickets are included when their creation timestamp falls within the inclusive UTC date range.",
   legacyTicket: "A record without recordType is treated as a legacy ticket only when title, description, status and priority are strings.",
