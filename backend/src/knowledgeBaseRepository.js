@@ -87,13 +87,15 @@ export async function updateArticleRecord(article, changes) {
 }
 
 export async function incrementArticleView(article) {
-  await dynamoDB.send(new UpdateCommand({
+  const result = await dynamoDB.send(new UpdateCommand({
     TableName: TABLE_NAME, Key: { id: article.id },
     UpdateExpression: "SET #viewCount = if_not_exists(#viewCount, :zero) + :one",
     ConditionExpression: "#recordType = :recordType AND #status = :published",
     ExpressionAttributeNames: { "#viewCount": "viewCount", "#recordType": "recordType", "#status": "status" },
-    ExpressionAttributeValues: { ":zero": 0, ":one": 1, ":recordType": RECORD_TYPE, ":published": "PUBLISHED" }
+    ExpressionAttributeValues: { ":zero": 0, ":one": 1, ":recordType": RECORD_TYPE, ":published": "PUBLISHED" },
+    ReturnValues: "ALL_NEW"
   }));
+  return result.Attributes;
 }
 
 export async function submitArticleFeedback(article, helpful, userId) {
