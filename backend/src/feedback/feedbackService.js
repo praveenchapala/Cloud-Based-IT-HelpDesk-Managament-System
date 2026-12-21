@@ -1,6 +1,6 @@
-import { createAction, createGeneralFeedback, createTicketFeedback, listActions, listFeedback, updateFeedback } from "./feedbackRepository.js";
+import { createAction, createGeneralFeedback, createTicketFeedback, listActions, listFeedback, updateAction, updateFeedback } from "./feedbackRepository.js";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
-import { GetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand } from "@aws-sdk/lib-dynamodb";
 
 const fail = (message, code) => Object.assign(new Error(message), { code });
 const cleanText = (value, max = 1200) => typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -99,10 +99,7 @@ export async function updateFeedbackAction(actionId, input) {
   if (!action) return null;
   const status = input.status;
   if (!["OPEN", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETED"].includes(status)) throw fail("Invalid improvement action status.", "FEEDBACK_VALIDATION");
-  const now = new Date().toISOString();
-  // Reuse feedback update's conditional update by keeping action writes isolated in repository in the next iteration.
-  const { updateAction } = await import("./feedbackRepository.js");
-  return updateAction(action, { status, completionSummary: cleanText(input.completionSummary, 1200), updatedAt: now });
+  return updateAction(action, { status, completionSummary: cleanText(input.completionSummary, 1200) });
 }
 
 export function classifyFeedback(comment) {
