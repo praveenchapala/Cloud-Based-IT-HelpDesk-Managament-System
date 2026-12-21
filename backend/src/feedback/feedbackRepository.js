@@ -95,7 +95,7 @@ async function updateRecord(current, updates, recordType) {
   const now = new Date().toISOString();
   const values = { ...updates, updatedAt: now, version: (current.version || 1) + 1 };
   const names = { "#type": "recordType", "#version": "version", "#updatedAt": "updatedAt" };
-  const expressionValues = { ":type": FEEDBACK, ":version": current.version || 1, ":updatedAt": now };
+  const expressionValues = { ":type": recordType, ":version": current.version || 1, ":updatedAt": now };
   const assignments = ["#updatedAt = :updatedAt", "#version = :nextVersion"];
   expressionValues[":nextVersion"] = values.version;
   let index = 0;
