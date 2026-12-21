@@ -117,3 +117,14 @@ export function classifyFeedback(comment) {
   if (/engineer|support|technician|help/.test(text)) themes.push("Support experience");
   return { sentiment, themes: themes.length ? themes : ["General feedback"], method: "transparent-keyword-analysis" };
 }
+
+export async function submitFeedbackFollowup({ feedbackId, employee, input }) {
+  const feedback = (await getMyFeedback(employee)).find(item => item.feedbackId === feedbackId);
+  if (!feedback) throw fail("Feedback not found.", "TICKET_NOT_FOUND");
+  if (!["ADDRESSED", "CLOSED"].includes(feedback.status)) throw fail("Follow-up is available after the team marks the feedback as addressed.", "FEEDBACK_NOT_READY");
+  if (feedback.followUpStatus) throw fail("A follow-up response has already been submitted.", "FEEDBACK_DUPLICATE");
+  if (!["CONFIRMED", "STILL_ISSUE"].includes(input.outcome)) throw fail("Choose whether the concern was addressed.", "FEEDBACK_VALIDATION");
+  const followUpComment = cleanText(input.comment, 800);
+  const updates = { followUpStatus: input.outcome, followUpComment, followUpAt: new Date().toISOString(), ...(input.outcome === "STILL_ISSUE" ? { status: "ACTION_REQUIRED" } : {}) };
+  return updateFeedback(feedbackId, updates);
+}
