@@ -133,17 +133,19 @@ function UserManagement() {
 
   return (
     <section className="user-management">
-      <header className="user-management-heading">
-        <div>
+      <div className="user-management-intro">
+        <div className="user-management-intro-copy">
           <span className="user-management-eyebrow">ADMINISTRATION</span>
-          <h2>User management</h2>
-          <p>Review accounts, control access and inspect account lifecycle history.</p>
+          <p>Manage account access, review user details and track lifecycle activity.</p>
         </div>
-        <button type="button" className="user-management-refresh" onClick={loadUsers} disabled={loading}>
-          <RefreshCw size={16} className={loading ? "user-management-spin" : ""} />
-          Refresh
-        </button>
-      </header>
+        <div className="user-management-intro-actions">
+          <span className="user-management-account-count">{counts.total} accounts</span>
+          <button type="button" className="user-management-refresh" onClick={loadUsers} disabled={loading}>
+            <RefreshCw size={16} className={loading ? "user-management-spin" : ""} />
+            <span>{loading ? "Refreshing" : "Refresh"}</span>
+          </button>
+        </div>
+      </div>
 
       <div className="user-management-stats">
         <article><span>Total accounts</span><strong>{counts.total}</strong><small>Registered users</small></article>
@@ -187,10 +189,10 @@ function UserManagement() {
                       <span><strong>{user.name || "Unnamed user"}</strong><small>{user.email}</small></span>
                     </div>
                   </td>
-                  <td><span className="user-management-role">{(user.role || "").replaceAll("_", " ")}</span></td>
-                  <td><span className={`user-management-status ${user.status === "ACTIVE" ? "active" : "inactive"}`}>{user.status}</span></td>
-                  <td>{formatDate(user.created_at)}</td>
-                  <td><button type="button" className="user-management-view" onClick={() => openHistory(user)}>View details</button></td>
+                  <td data-label="Role"><span className="user-management-role">{(user.role || "").replaceAll("_", " ")}</span></td>
+                  <td data-label="Status"><span className={`user-management-status ${user.status === "ACTIVE" ? "active" : "inactive"}`}>{user.status}</span></td>
+                  <td data-label="Created">{formatDate(user.created_at)}</td>
+                  <td data-label="Action"><button type="button" className="user-management-view" onClick={() => openHistory(user)}>View details</button></td>
                 </tr>
               ))}
             </tbody>
