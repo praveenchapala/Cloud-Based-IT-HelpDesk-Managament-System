@@ -11,11 +11,13 @@ import TechnicianManagement from "./components/TechnicianManagement";
 import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
+import KnowledgeBase from "./components/KnowledgeBase";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
   BarChart3,
+  BookOpen,
   ArrowDownRight,
   ArrowUpRight,
   Bell,
@@ -634,6 +636,8 @@ function App() {
           ? "Analytics overview"
         : activePage === "Ticket Details"
           ? "Ticket details"
+          : activePage === "Knowledge Base"
+            ? "Knowledge Base"
           : activePage === "Incidents"
             ? "Incident Command Center"
             : activePage === "Technicians"
@@ -756,6 +760,14 @@ function App() {
           >
             <Plus size={19} />
             <span>Create ticket</span>
+          </button>
+
+          <button
+            className={`nav-link ${activePage === "Knowledge Base" ? "active" : ""}`}
+            onClick={() => navigate("Knowledge Base")}
+          >
+            <BookOpen size={19} />
+            <span>Knowledge Base</span>
           </button>
 
           {(isAdmin || isSupportEngineer) && (
@@ -1077,6 +1089,10 @@ function App() {
               canUpdateStatus={canUpdateStatus}
               isAdmin={isAdmin}
             />
+          )}
+
+          {activePage === "Knowledge Base" && (
+            <KnowledgeBase role={user?.role} />
           )}
 
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
