@@ -366,3 +366,34 @@ export const resetPassword = async ({ token, password }) => {
   const response = await API.post("/auth/reset-password", { token, password });
   return response.data;
 };
+
+
+// Knowledge base APIs
+export const getKnowledgeArticles = async (params = {}) => {
+  const response = await API.get("/knowledge-base/articles", { params });
+  return response.data;
+};
+export const getKnowledgeArticle = async (articleId) => {
+  const response = await API.get(`/knowledge-base/articles/${encodeURIComponent(articleId)}`);
+  return response.data;
+};
+export const createKnowledgeArticle = async (article) => {
+  const response = await API.post("/knowledge-base/articles", article);
+  return response.data;
+};
+export const updateKnowledgeArticle = async (articleId, changes) => {
+  const response = await API.put(`/knowledge-base/articles/${encodeURIComponent(articleId)}`, changes);
+  return response.data;
+};
+export const setKnowledgeArticleStatus = async (articleId, status) => {
+  const response = await API.patch(`/knowledge-base/articles/${encodeURIComponent(articleId)}/status`, { status });
+  return response.data;
+};
+export const deleteKnowledgeArticle = async (articleId) => {
+  const response = await API.delete(`/knowledge-base/articles/${encodeURIComponent(articleId)}`);
+  return response.data;
+};
+export const rateKnowledgeArticle = async (articleId, helpful) => {
+  const response = await API.post(`/knowledge-base/articles/${encodeURIComponent(articleId)}/feedback`, { helpful });
+  return response.data;
+};

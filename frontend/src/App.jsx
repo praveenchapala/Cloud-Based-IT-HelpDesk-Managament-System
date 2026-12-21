@@ -11,11 +11,13 @@ import TechnicianManagement from "./components/TechnicianManagement";
 import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
+import KnowledgeBase from "./components/KnowledgeBase";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   AlertCircle,
   BarChart3,
+  BookOpen,
   ArrowDownRight,
   ArrowUpRight,
   Bell,
@@ -64,6 +66,7 @@ import {
   getProfilePhotoUploadSignature,
   uploadProfilePhotoToCloudinary,
   updateMyProfile,
+  getKnowledgeArticles,
 } from "./services/api";
 
 import "./App.css";
@@ -178,6 +181,9 @@ function App() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [formData, setFormData] = useState(emptyForm);
+  const [articleSuggestions, setArticleSuggestions] = useState([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [knowledgeArticleToOpen, setKnowledgeArticleToOpen] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -353,6 +359,31 @@ function App() {
       setActivitiesLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (activePage !== "Knowledge Base") setKnowledgeArticleToOpen(null);
+  }, [activePage]);
+
+  useEffect(() => {
+    if (activePage !== "Create Ticket" || formData.title.trim().length < 3) {
+      setArticleSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setSuggestionsLoading(true);
+      try {
+        const result = await getKnowledgeArticles({ q: formData.title.trim() });
+        if (!cancelled) setArticleSuggestions((result.articles || []).filter(article => article.status === "PUBLISHED").slice(0, 3));
+      } catch {
+        if (!cancelled) setArticleSuggestions([]);
+      } finally {
+        if (!cancelled) setSuggestionsLoading(false);
+      }
+    }, 350);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [activePage, formData.title]);
 
   useEffect(() => {
     const taskId = window.setTimeout(() => {
@@ -634,6 +665,8 @@ function App() {
           ? "Analytics overview"
         : activePage === "Ticket Details"
           ? "Ticket details"
+          : activePage === "Knowledge Base"
+            ? "Knowledge Base"
           : activePage === "Incidents"
             ? "Incident Command Center"
             : activePage === "Technicians"
@@ -756,6 +789,14 @@ function App() {
           >
             <Plus size={19} />
             <span>Create ticket</span>
+          </button>
+
+          <button
+            className={`nav-link ${activePage === "Knowledge Base" ? "active" : ""}`}
+            onClick={() => navigate("Knowledge Base")}
+          >
+            <BookOpen size={19} />
+            <span>Knowledge Base</span>
           </button>
 
           {(isAdmin || isSupportEngineer) && (
@@ -1079,6 +1120,10 @@ function App() {
             />
           )}
 
+          {activePage === "Knowledge Base" && (
+            <KnowledgeBase role={user?.role} initialArticleId={knowledgeArticleToOpen} />
+          )}
+
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
             <IncidentCommandCenter isAdmin={isAdmin} />
           )}
@@ -1214,6 +1259,9 @@ function App() {
               onCancel={() => navigate("Dashboard")}
               submitting={submitting}
               requesterName={displayName}
+              suggestions={articleSuggestions}
+              suggestionsLoading={suggestionsLoading}
+              onOpenArticle={(articleId) => { setKnowledgeArticleToOpen(articleId); navigate("Knowledge Base"); }}
             />
           )}
 
@@ -2206,6 +2254,9 @@ function CreateTicketPage({
   onCancel,
   submitting,
   requesterName,
+  suggestions = [],
+  suggestionsLoading = false,
+  onOpenArticle,
 }) {
   return (
     <section className="create-layout">
@@ -2306,6 +2357,18 @@ function CreateTicketPage({
             </div>
           </div>
         </div>
+
+        {(suggestionsLoading || suggestions.length > 0) && (
+          <section className="panel" aria-live="polite" style={{ padding: 16, marginTop: 16 }}>
+            <h3 style={{ margin: "0 0 6px" }}>Suggested knowledge articles</h3>
+            <p style={{ margin: "0 0 12px", color: "var(--muted, #64748b)" }}>Check these troubleshooting guides before submitting your ticket.</p>
+            {suggestionsLoading ? <p>Searching published articles…</p> : suggestions.map(article => (
+              <button key={article.articleId} type="button" className="button-secondary" onClick={() => onOpenArticle?.(article.articleId)} style={{ display: "block", width: "100%", textAlign: "left", marginTop: 8 }}>
+                <strong>{article.title}</strong><br /><small>{article.summary}</small>
+              </button>
+            ))}
+          </section>
+        )}
 
         <div className="form-footer">
           <button
