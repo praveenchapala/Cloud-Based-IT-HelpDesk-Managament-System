@@ -108,7 +108,19 @@ export async function updateFeedbackAction(actionId, input) {
   if (!action) return null;
   const status = input.status;
   if (!["OPEN", "IN_PROGRESS", "UNDER_REVIEW", "COMPLETED"].includes(status)) throw fail("Invalid improvement action status.", "FEEDBACK_VALIDATION");
-  return updateAction(action, { status, completionSummary: cleanText(input.completionSummary, 1200) });
+  const updatedAction = await updateAction(action, { status, completionSummary: cleanText(input.completionSummary, 1200) });
+  // Completing an improvement action moves its linked feedback into the
+  // employee follow-up stage. Do not change feedback for non-completed states.
+  if (status === "COMPLETED") {
+    const linkedIds = [...new Set(Array.isArray(action.feedbackIds) ? action.feedbackIds : [])];
+    for (const feedbackId of linkedIds) {
+      const feedback = (await getAdminFeedback()).find(item => item.feedbackId === feedbackId);
+      if (feedback && !["ADDRESSED", "CLOSED"].includes(feedback.status)) {
+        await updateFeedback(feedbackId, { status: "ADDRESSED" });
+      }
+    }
+  }
+  return updatedAction;
 }
 
 export function classifyFeedback(comment) {
