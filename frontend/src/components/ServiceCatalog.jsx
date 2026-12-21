@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createTicket, reviewServiceRequest as linkServiceTicket } from "../services/api";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Clock3, Code2, FolderKey,
@@ -39,8 +39,7 @@ export default function ServiceCatalog({ role, user }) {
   const [reviewComment, setReviewComment] = useState("");
   const [reviewAction, setReviewAction] = useState(null);
 
-  async function load() {
-    setLoading(true); setError("");
+  const load = useCallback(async () => {
     try {
       const [catalogResult, requestResult] = await Promise.all([
         getServiceCatalog(),
@@ -50,8 +49,8 @@ export default function ServiceCatalog({ role, user }) {
       setRequests(requestResult.requests || []);
     } catch (err) { setError(errorMessage(err)); }
     finally { setLoading(false); }
-  }
-  useEffect(() => { void load(); }, [role, filter]);
+  }, [isEmployee, filter]);
+  useEffect(() => { void load(); }, [load]);
 
   const filteredCatalog = useMemo(() => catalog.filter(item =>
     (!search || [item.name,item.description,item.category].join(" ").toLowerCase().includes(search.toLowerCase()))
