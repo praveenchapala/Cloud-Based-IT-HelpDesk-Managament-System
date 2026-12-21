@@ -60,7 +60,11 @@ function UserManagement() {
   }, []);
 
   useEffect(() => {
-    void loadUsers();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void loadUsers();
+    });
+    return () => { cancelled = true; };
   }, [loadUsers]);
 
   const filteredUsers = useMemo(() => {
