@@ -92,3 +92,12 @@ test("Catalog submission validates required and enumerated values", async()=>{
  assert.equal((await request("POST","/requests","employee",{catalogItemId:"developer-tool-access",answers:{toolName:"x",accessLevel:"Root",businessJustification:"Needed",duration:"90 days"}})).status,400);
  assert.equal((await request("POST","/requests","employee",{catalogItemId:"developer-tool-access",answers:{toolName:"x",accessLevel:"Write",duration:"90 days"}})).status,400);
 });
+
+test("Direct request ticket linking is restricted to its requesting employee", async()=>{
+ const created=await request("POST","/requests","employee",{catalogItemId:"email-support",answers:{issueType:"Email delivery",businessJustification:"Messages are not arriving."}});
+ const id=(await created.json()).request.requestId;
+ assert.equal((await request("PATCH",`/requests/${id}`,"otherEmployee",{action:"LINK_TICKET",ticketId:"123"})).status,403);
+ assert.equal((await request("PATCH",`/requests/${id}`,"employee",{action:"LINK_TICKET",ticketId:"123"})).status,200);
+ const own=await request("GET","/requests/my","employee");
+ assert.equal((await own.json()).requests[0].ticketId,"123");
+});
