@@ -76,7 +76,7 @@ export default function EngineerAppointments() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadAppointments = useCallback(async ({ silent = false } = {}) => {
+  const loadAppointments = useCallback(async () => {
     try {
 
       const response = await getMyEngineerAppointments();
@@ -95,7 +95,7 @@ export default function EngineerAppointments() {
 
   function refreshAppointments() {
     setRefreshing(true);
-    void loadAppointments({ silent: true });
+    void loadAppointments();
   }
 
   const counts = useMemo(() => ({
