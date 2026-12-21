@@ -11,6 +11,7 @@ import TechnicianManagement from "./components/TechnicianManagement";
 import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
+import EmployeeAnalytics from "./components/EmployeeAnalytics";
 import KnowledgeBase from "./components/KnowledgeBase";
 import ServiceCatalog from "./components/ServiceCatalog";
 import UserManagement from "./components/UserManagement";
@@ -782,6 +783,13 @@ function App() {
             </button>
           )}
 
+          {user?.role === "EMPLOYEE" && (
+            <button className={`nav-link ${activePage === "My Analytics" ? "active" : ""}`} onClick={() => navigate("My Analytics")}>
+              <BarChart3 size={19} />
+              <span>My Analytics</span>
+            </button>
+          )}
+
           <button
             className={`nav-link ${activePage === "Tickets" ? "active" : ""}`}
             onClick={() => navigate("Tickets")}
@@ -1097,6 +1105,7 @@ function App() {
           )}
 
           {activePage === "Analytics" && isAdmin && <AnalyticsDashboard />}
+          {activePage === "My Analytics" && user?.role === "EMPLOYEE" && <EmployeeAnalytics />}
 
           {activePage === "Tickets" && (
             <TicketsPage
