@@ -1,14 +1,15 @@
 import { createAction, createGeneralFeedback, createTicketFeedback, listActions, listFeedback, updateFeedback } from "./feedbackRepository.js";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
-import { ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { GetCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
 const fail = (message, code) => Object.assign(new Error(message), { code });
 const cleanText = (value, max = 1200) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const sameId = (a, b) => String(a ?? "") === String(b ?? "");
 
 async function findTicket(ticketId) {
-  const result = await dynamoDB.send(new ScanCommand({ TableName: TABLE_NAME, FilterExpression: "#id = :id", ExpressionAttributeNames: { "#id": "id" }, ExpressionAttributeValues: { ":id": Number(ticketId) }, Limit: 100 }));
-  return (result.Items || []).find(item => item.recordType === "TICKET" || item.title) || null;
+  const result = await dynamoDB.send(new GetCommand({ TableName: TABLE_NAME, Key: { id: Number(ticketId) } }));
+  const ticket = result.Item || null;
+  return ticket && ticket.recordType !== "FEEDBACK" && ticket.recordType !== "USER" && ticket.recordType !== "NOTIFICATION" ? ticket : null;
 }
 
 function validateRatings(input) {
