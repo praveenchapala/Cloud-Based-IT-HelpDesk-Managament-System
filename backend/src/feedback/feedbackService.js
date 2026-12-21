@@ -6,6 +6,19 @@ const fail = (message, code) => Object.assign(new Error(message), { code });
 const cleanText = (value, max = 1200) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const sameId = (a, b) => String(a ?? "") === String(b ?? "");
 
+export function employeeOwnsTicket(ticket, employee) {
+  // requestedFor* identifies the requester when staff create tickets on behalf
+  // of employees; createdBy* identifies the actor who created the record.
+  const ownerId = ticket.requestedForUserId ?? ticket.createdByUserId ??
+    ticket.employeeId ?? ticket.userId ?? ticket.createdBy ?? ticket.requesterId ?? ticket.ownerId;
+  const ownerEmail = ticket.requestedForEmail ?? ticket.createdByEmail ??
+    ticket.employeeEmail ?? ticket.userEmail ?? ticket.email;
+  const ownsById = Boolean(employee.id) && sameId(ownerId, employee.id);
+  const ownsByEmail = Boolean(employee.email) &&
+    String(ownerEmail || "").trim().toLowerCase() === String(employee.email).trim().toLowerCase();
+  return ownsById || ownsByEmail;
+}
+
 async function findTicket(ticketId) {
   const result = await dynamoDB.send(new GetCommand({ TableName: TABLE_NAME, Key: { id: Number(ticketId) } }));
   const ticket = result.Item || null;
@@ -25,17 +38,7 @@ export async function submitTicketFeedback({ ticketId, employee, input }) {
   validateRatings(input);
   const ticket = await findTicket(id);
   if (!ticket) throw fail("Ticket not found.", "TICKET_NOT_FOUND");
-  // Ticket creation stores the actual requester identity in requestedFor*.
-  // This must take precedence over createdBy* because staff can create tickets
-  // on behalf of employees. Legacy ownership fields remain supported.
-  const ownerId = ticket.requestedForUserId ?? ticket.createdByUserId ??
-    ticket.employeeId ?? ticket.userId ?? ticket.createdBy ?? ticket.requesterId ?? ticket.ownerId;
-  const ownerEmail = ticket.requestedForEmail ?? ticket.createdByEmail ??
-    ticket.employeeEmail ?? ticket.userEmail ?? ticket.email;
-  const ownsById = Boolean(employee.id) && sameId(ownerId, employee.id);
-  const ownsByEmail = Boolean(employee.email) &&
-    String(ownerEmail || "").trim().toLowerCase() === String(employee.email).trim().toLowerCase();
-  if (!ownsById && !ownsByEmail) throw fail("You can only submit feedback for your own ticket.", "FORBIDDEN");
+  if (!employeeOwnsTicket(ticket, employee)) throw fail("You can only submit feedback for your own ticket.", "FORBIDDEN");
   if (String(ticket.status || "").toLowerCase() !== "resolved") throw fail("Feedback is available after a ticket is resolved.", "TICKET_NOT_RESOLVED");
   const comment = cleanText(input.comment);
   if (comment.length > 1200) throw fail("Comment cannot exceed 1,200 characters.", "FEEDBACK_VALIDATION");
@@ -113,8 +116,9 @@ export async function updateFeedbackAction(actionId, input) {
   // employee follow-up stage. Do not change feedback for non-completed states.
   if (status === "COMPLETED") {
     const linkedIds = [...new Set(Array.isArray(action.feedbackIds) ? action.feedbackIds : [])];
+    const feedbackItems = await getAdminFeedback();
     for (const feedbackId of linkedIds) {
-      const feedback = (await getAdminFeedback()).find(item => item.feedbackId === feedbackId);
+      const feedback = feedbackItems.find(item => item.feedbackId === feedbackId);
       if (feedback && !["ADDRESSED", "CLOSED"].includes(feedback.status)) {
         await updateFeedback(feedbackId, { status: "ADDRESSED" });
       }
