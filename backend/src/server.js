@@ -1443,7 +1443,8 @@ app.post(
         title,
         department,
         priority,
-        description
+        description,
+        requestedForEmail
       } = req.body ?? {};
 
       if (
@@ -1477,6 +1478,21 @@ app.post(
         });
       }
 
+      const isStaffCreator = req.user.role === "ADMIN" || req.user.role === "SUPPORT_ENGINEER";
+      let requester = req.user;
+      if (isStaffCreator) {
+        const normalizedRequesterEmail = typeof requestedForEmail === "string" ? requestedForEmail.trim().toLowerCase() : "";
+        if (!normalizedRequesterEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedRequesterEmail)) {
+          return res.status(400).json({ success: false, message: "A valid employee email is required when staff create a ticket on someone’s behalf." });
+        }
+        requester = await findUserByEmail(normalizedRequesterEmail);
+        if (!requester || requester.role !== "EMPLOYEE" || Number(requester.is_active) !== 1) {
+          return res.status(404).json({ success: false, message: "An active employee account with that email was not found." });
+        }
+      } else if (requestedForEmail !== undefined) {
+        return res.status(403).json({ success: false, message: "Employees can only create tickets for their own account." });
+      }
+
       const ticketId = Date.now();
       const createdAt = new Date().toISOString();
       const slaDeadlines = calculateSlaDeadlines(
@@ -1485,7 +1501,7 @@ app.post(
       );
       const creationActivity = createActivity({
         action: "TICKET_CREATED",
-        description: "Ticket was created",
+        description: isStaffCreator ? `Ticket created on behalf of ${requester.email}` : "Ticket was created",
         newValue: {
           title: title.trim(),
           priority: selectedPriority,
@@ -1505,9 +1521,13 @@ app.post(
 
         // Identity is derived from the authenticated user.
         // Never trust employee or owner values from the request.
-        employee: req.user.name,
+        employee: requester.name,
+        employeeEmail: requester.email,
         createdByUserId: req.user.id,
         createdByEmail: req.user.email,
+        requestedForUserId: requester.id,
+        requestedForEmail: requester.email,
+        creationSource: isStaffCreator ? "STAFF_ON_BEHALF" : "EMPLOYEE_PORTAL",
 
         department: department.trim(),
         priority: selectedPriority,
@@ -1535,7 +1555,7 @@ app.post(
         ticket: newTicket,
         type: "TICKET_CREATED",
         title: "New ticket created",
-        message: `${newTicket.employee} created ticket #${newTicket.id}: ${newTicket.title}`
+        message: `${newTicket.employee} has a new ticket #${newTicket.id}: ${newTicket.title}`
       });
 
       // Correlation runs after the ticket is persisted and must never delay or
@@ -1544,9 +1564,19 @@ app.post(
         console.error("Incident correlation failed after ticket creation:", error);
       });
 
+      if (isStaffCreator && requester.userId !== req.user.id) {
+        await safeCreateNotification({
+          userId: requester.userId,
+          ticketId,
+          type: "TICKET_CREATED_ON_BEHALF",
+          title: "A support ticket was created for you",
+          message: `${req.user.name} created ticket #${ticketId} for you: ${newTicket.title}`
+        });
+      }
+
       res.status(201).json({
         success: true,
-        message: "Ticket created successfully",
+        message: isStaffCreator ? "Ticket created on behalf of employee" : "Ticket created successfully",
         data: {
           ...newTicket,
           slaStatus: getSlaStatus(newTicket)
