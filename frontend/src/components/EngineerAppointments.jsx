@@ -78,9 +78,6 @@ export default function EngineerAppointments() {
 
   const loadAppointments = useCallback(async ({ silent = false } = {}) => {
     try {
-      if (silent) setRefreshing(true);
-      else setLoading(true);
-      setError("");
 
       const response = await getMyEngineerAppointments();
       setAppointments(extractAppointments(response));
