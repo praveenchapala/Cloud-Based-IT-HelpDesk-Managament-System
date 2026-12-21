@@ -49,8 +49,6 @@ function UserManagement() {
   const [historyError, setHistoryError] = useState("");
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const response = await getAdminUsers();
       setUsers(Array.isArray(response?.data) ? response.data : []);
