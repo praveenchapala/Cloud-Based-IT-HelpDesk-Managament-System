@@ -59,7 +59,6 @@ export default function EmployeeAppointments() {
 
   const loadAppointments = useCallback(async () => {
     try {
-      setAppointmentsLoading(true);
       const response = await getMyAppointments();
       setAppointments(unwrapAppointments(response));
     } catch (err) {
