@@ -6,7 +6,8 @@ import {
   getFirstResolutionAt,
   getTicketCreatedAt,
   isTicketRecord,
-  summarizeTickets
+  summarizeTickets,
+  summarizeEmployeeTickets
 } from "./analyticsMetrics.js";
 
 const ACTIVE_TICKET_STATUSES = new Set(["Open", "In Progress", "Waiting for User"]);
@@ -210,6 +211,53 @@ function validateFilters(query) {
 
 export function createAnalyticsRouter({ authenticateToken, authorizeRoles }) {
   const router = express.Router();
+
+
+  router.get("/me", authenticateToken, authorizeRoles("EMPLOYEE"), async (req, res, next) => {
+    try {
+      const validationError = validateFilters(req.query);
+      if (validationError) {
+        return res.status(400).json({ success: false, message: validationError });
+      }
+
+      const records = await scanAllRecords();
+      const employeeId = String(req.user.id || "");
+      const employeeEmail = String(req.user.email || "").trim().toLowerCase();
+      const ownedTickets = records.filter((ticket) => {
+        if (!isTicketRecord(ticket)) return false;
+        // Match the employee ticket-access policy: use the stable owner ID
+        // when present; use verified account email for older records.
+        if (ticket.createdByUserId) {
+          return String(ticket.createdByUserId) === employeeId;
+        }
+        return Boolean(
+          employeeEmail &&
+          typeof ticket.createdByEmail === "string" &&
+          ticket.createdByEmail.trim().toLowerCase() === employeeEmail
+        );
+      });
+
+      const range = getDateRange(req.query.from, req.query.to);
+      const hasDateFilter = Boolean(req.query.from || req.query.to);
+      const selectedTickets = ownedTickets.filter((ticket) => {
+        if (!hasDateFilter) return true;
+        const createdAt = timestamp(getTicketCreatedAt(ticket));
+        return createdAt !== null &&
+          (range.start === null || createdAt >= range.start) &&
+          (range.endExclusive === null || createdAt < range.endExclusive);
+      });
+
+      return res.status(200).json({
+        success: true,
+        generatedAt: new Date().toISOString(),
+        timezone: "UTC",
+        filters: { from: req.query.from || null, to: req.query.to || null },
+        data: summarizeEmployeeTickets(selectedTickets)
+      });
+    } catch (error) {
+      return next(error);
+    }
+  });
 
   router.get("/overview", authenticateToken, authorizeRoles("ADMIN"), async (req, res, next) => {
     try {
