@@ -90,9 +90,8 @@ export async function listActions() {
   return scanType(ACTION);
 }
 
-export async function updateFeedback(id, updates) {
-  const current = await getById(Number(id));
-  if (!current || current.recordType !== FEEDBACK) return null;
+async function updateRecord(current, updates, recordType) {
+  if (!current || current.recordType !== recordType) return null;
   const now = new Date().toISOString();
   const values = { ...updates, updatedAt: now, version: (current.version || 1) + 1 };
   const names = { "#type": "recordType", "#version": "version", "#updatedAt": "updatedAt" };
@@ -111,4 +110,13 @@ export async function updateFeedback(id, updates) {
     if (err?.name === "ConditionalCheckFailedException") throw error("This feedback was updated by another administrator. Refresh and retry.", "FEEDBACK_CONFLICT");
     throw err;
   }
+}
+
+export async function updateFeedback(feedbackId, updates) {
+  const current = (await listFeedback()).find(item => item.feedbackId === feedbackId);
+  return updateRecord(current, updates, FEEDBACK);
+}
+
+export async function updateAction(action, updates) {
+  return updateRecord(action, updates, ACTION);
 }
