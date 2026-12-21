@@ -669,6 +669,8 @@ function App() {
           ? "Ticket details"
           : activePage === "Knowledge Base"
             ? "Knowledge Base"
+          : activePage === "Service Catalog"
+            ? "IT Service Request Catalog"
           : activePage === "Incidents"
             ? "Incident Command Center"
             : activePage === "Technicians"
@@ -1135,7 +1137,7 @@ function App() {
           )}
 
           {activePage === "Service Catalog" && (
-            <ServiceCatalog role={user?.role} user={user} onCreateTicket={navigate} />
+            <ServiceCatalog role={user?.role} user={user} />
           )}
 
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
