@@ -397,3 +397,25 @@ export const rateKnowledgeArticle = async (articleId, helpful) => {
   const response = await API.post(`/knowledge-base/articles/${encodeURIComponent(articleId)}/feedback`, { helpful });
   return response.data;
 };
+
+/* IT Service Request Catalog APIs */
+export const getServiceCatalog = async () => {
+  const response = await API.get("/service-catalog/catalog");
+  return response.data;
+};
+export const submitServiceRequest = async (payload) => {
+  const response = await API.post("/service-catalog/requests", payload);
+  return response.data;
+};
+export const getMyServiceRequests = async () => {
+  const response = await API.get("/service-catalog/requests/my");
+  return response.data;
+};
+export const getServiceRequestsQueue = async (params = {}) => {
+  const response = await API.get("/service-catalog/requests", { params });
+  return response.data;
+};
+export const reviewServiceRequest = async (requestId, payload) => {
+  const response = await API.patch(`/service-catalog/requests/${encodeURIComponent(requestId)}`, payload);
+  return response.data;
+};
