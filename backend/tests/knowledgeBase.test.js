@@ -54,7 +54,7 @@ dynamoDB.send = async (command) => {
       } else {
         for (const [alias, field] of Object.entries(names)) {
           const valueKey = `:${alias.slice(1)}`;
-          if (Object.hasOwn(values, valueKey) && ![":recordType", ":version"].includes(valueKey)) item[field] = values[valueKey];
+          if (Object.hasOwn(values, valueKey) && valueKey !== ":recordType") item[field] = valueKey === ":version" ? values[":nextVersion"] : values[valueKey];
         }
       }
       return { Attributes: structuredClone(item) };
