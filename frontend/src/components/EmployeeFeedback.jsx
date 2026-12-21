@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, ChevronRight, ClipboardCheck, MessageSquareHeart, RefreshCw, Send, Sparkles, Star, ThumbsUp } from "lucide-react";
+import { CheckCircle2, ChevronRight, ClipboardCheck, MessageSquareHeart, RefreshCw, Send, Star, ThumbsUp } from "lucide-react";
 import { createFeedbackAction, getAdminFeedback, getFeedbackActions, getFeedbackInsights, getFeedbackOverview, getMyFeedback, getTickets, submitGeneralFeedback, submitTicketFeedback, updateFeedbackAction, updateFeedbackStatus } from "../services/api";
 import "./feedback.css";
 
