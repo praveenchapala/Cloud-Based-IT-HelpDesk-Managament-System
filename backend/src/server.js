@@ -2433,6 +2433,10 @@ app.use((req, res) => {
 // --------------------------------------------------
 
 app.use((err, req, res, next) => {
+  if (err?.name === "TransactionCanceledException") {
+    return res.status(409).json({ success: false, message: "Account data changed concurrently. Refresh and try again." });
+  }
+
   if (err?.name === "ConditionalCheckFailedException") {
     return res.status(409).json({
       success: false,
