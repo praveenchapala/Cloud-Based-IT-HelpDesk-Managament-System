@@ -26,8 +26,6 @@ function TechnicianManagement({ role, user }) {
   const [message, setMessage] = useState("");
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       if (isAdmin) {
         const response = await getTechnicians();
