@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createTicket } from "../services/api";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Clock3, Code2, FolderKey,
   Globe, Laptop, Mail, MonitorDown, Plus, RefreshCw, Search, ShieldCheck,
@@ -66,9 +67,31 @@ export default function ServiceCatalog({ role, user }) {
   async function submit(event) {
     event.preventDefault(); setSubmitting(true); setError(""); setNotice("");
     try {
-      await submitServiceRequest({ catalogItemId:selected.id, answers, description:extraDetails });
+      const result = await submitServiceRequest({ catalogItemId:selected.id, answers, description:extraDetails });
+      const created = result.request;
+      let confirmation = "Your service request has been submitted. You can track its progress below.";
+      if (!created.requiresApproval && created.requestStatus === "SUBMITTED") {
+        try {
+          const ticket = await createTicket({
+            title: `Service request: ${created.catalogItemName}`,
+            department: created.department || "IT",
+            priority: created.priority || "Medium",
+            description: [
+              `Service Request ID: ${created.requestId}`,
+              `Catalog service: ${created.catalogItemName}`,
+              "Submitted details:",
+              ...Object.entries(created.answers || {}).map(([key, value]) => `- ${key}: ${value}`),
+              created.description ? `Additional details: ${created.description}` : ""
+            ].filter(Boolean).join("\n")
+          });
+          const ticketId = ticket?.data?.id ?? ticket?.id ?? null;
+          if (ticketId) confirmation = `Request submitted and linked to support ticket #${ticketId}.`;
+        } catch {
+          confirmation = "Your service request was saved, but ticket hand-off failed. It remains visible in My requests.";
+        }
+      }
       setSelected(null); setAnswers({}); setExtraDetails(""); setTab("requests");
-      setNotice("Your service request has been submitted. You can track its progress below.");
+      setNotice(confirmation);
       await load();
     } catch (err) { setError(errorMessage(err)); }
     finally { setSubmitting(false); }
