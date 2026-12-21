@@ -79,6 +79,7 @@ const emptyForm = {
   department: "",
   priority: "Medium",
   description: "",
+  requestedForEmail: "",
 };
 
 const statusOptions = ["Open", "In Progress", "Waiting for User", "Resolved"];
@@ -473,6 +474,7 @@ function App() {
   }, [tickets, search, statusFilter, priorityFilter]);
 
   function navigate(page) {
+    if (page === "Create Ticket" && user?.role !== "EMPLOYEE" && user?.role !== "ADMIN" && user?.role !== "SUPPORT_ENGINEER") return;
     setActivePage(page);
     setMobileMenuOpen(false);
     setError("");
@@ -513,6 +515,7 @@ function App() {
         department: formData.department,
         priority: formData.priority,
         description: formData.description.trim(),
+        ...(user?.role !== "EMPLOYEE" ? { requestedForEmail: formData.requestedForEmail.trim() } : {}),
       });
 
       const newTicket = unwrapResponse(response);
@@ -526,7 +529,7 @@ function App() {
       await loadNotifications();
       setFormData(emptyForm);
       setActivePage("Tickets");
-      setSuccess("Your support ticket has been created successfully.");
+      setSuccess(user?.role === "EMPLOYEE" ? "Your support ticket has been created successfully." : "Ticket created for the employee and added to the service desk.");
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to create the support ticket."
@@ -785,15 +788,15 @@ function App() {
             <span className="nav-count">{tickets.length}</span>
           </button>
 
-          <button
-            className={`nav-link ${
-              activePage === "Create Ticket" ? "active" : ""
-            }`}
-            onClick={() => navigate("Create Ticket")}
-          >
-            <Plus size={19} />
-            <span>Create ticket</span>
-          </button>
+          {user?.role === "EMPLOYEE" && (
+            <button
+              className={`nav-link ${activePage === "Create Ticket" ? "active" : ""}`}
+              onClick={() => navigate("Create Ticket")}
+            >
+              <Plus size={19} />
+              <span>Create ticket</span>
+            </button>
+          )}
 
           <button
             className={`nav-link ${activePage === "Knowledge Base" ? "active" : ""}`}
@@ -857,11 +860,9 @@ function App() {
             <div className="help-icon">
               <LifeBuoy size={20} />
             </div>
-            <strong>Need assistance?</strong>
-            <p>Manage and resolve employee IT issues from one place.</p>
-            <button onClick={() => navigate("Create Ticket")}>
-              Create a ticket <span>→</span>
-            </button>
+            <strong>{user?.role === "EMPLOYEE" ? "Need assistance?" : "Service desk workspace"}</strong>
+            <p>{user?.role === "EMPLOYEE" ? "Raise an IT issue and track its resolution." : "Review requests, manage incidents and support employees."}</p>
+            {user?.role === "EMPLOYEE" && <button onClick={() => navigate("Create Ticket")}>Create a ticket <span>→</span></button>}
           </div>
 
           <div className="sidebar-profile-wrap" ref={sidebarProfileRef}>
@@ -1073,7 +1074,7 @@ function App() {
               tickets={tickets}
               priorityData={priorityData}
               loading={loading}
-              onCreate={() => navigate("Create Ticket")}
+              onCreate={user?.role === "EMPLOYEE" ? () => navigate("Create Ticket") : undefined}
               onViewAll={() => navigate("Tickets")}
               onViewTicket={openTicket}
               onRefresh={loadTickets}
@@ -1096,7 +1097,7 @@ function App() {
               priorityFilter={priorityFilter}
               setPriorityFilter={setPriorityFilter}
               onRefresh={loadTickets}
-              onCreate={() => navigate("Create Ticket")}
+              onCreate={user?.role === "EMPLOYEE" ? () => navigate("Create Ticket") : undefined}
               onStatusChange={handleStatusChange}
               onPriorityChange={handlePriorityChange}
               onDelete={handleDeleteTicket}
@@ -1275,6 +1276,7 @@ function App() {
               onCancel={() => navigate("Dashboard")}
               submitting={submitting}
               requesterName={displayName}
+              isStaff={user?.role === "ADMIN" || user?.role === "SUPPORT_ENGINEER"}
               suggestions={articleSuggestions}
               suggestionsLoading={suggestionsLoading}
               onOpenArticle={(articleId) => { setKnowledgeArticleToOpen(articleId); navigate("Knowledge Base"); }}
@@ -1365,6 +1367,7 @@ function DashboardPage({
 }) {
   const isEmployee = role === "EMPLOYEE";
   const isSupportEngineer = role === "SUPPORT_ENGINEER";
+  const canCreateTicket = isEmployee;
   const recentTickets = [...tickets]
     .sort((a, b) => Number(b.id) - Number(a.id))
     .slice(0, 5);
@@ -1382,9 +1385,9 @@ function DashboardPage({
                 ? "Review your assigned support requests and keep issues moving toward resolution."
                 : "Monitor support requests, manage workloads, and keep your organization running smoothly."}
           </p>
-          <button className="button-primary welcome-button" onClick={onCreate}>
+          {canCreateTicket && <button className="button-primary welcome-button" onClick={onCreate}>
             <Plus size={17} /> Create new ticket
-          </button>
+          </button>}
         </div>
         <div className="welcome-decoration">
           <div className="decoration-circle circle-one" />
@@ -1645,6 +1648,7 @@ function TicketsPage({
 }) {
   const heading = role === "EMPLOYEE" ? "My support tickets" : role === "SUPPORT_ENGINEER" ? "Assigned support tickets" : "All support tickets";
   const description = role === "EMPLOYEE" ? "View and track the progress of your own support requests." : role === "SUPPORT_ENGINEER" ? "Review and update the support tickets assigned to you." : "Search, filter, assign, and manage employee support requests.";
+  const canCreateTicket = role === "EMPLOYEE";
 
   return (
     <section className="panel tickets-page-panel">
@@ -1653,9 +1657,9 @@ function TicketsPage({
           <h3>{heading}</h3>
           <p>{description}</p>
         </div>
-        <button className="button-primary" onClick={onCreate}>
+        {canCreateTicket && <button className="button-primary" onClick={onCreate}>
           <Plus size={17} /> New ticket
-        </button>
+        </button>}
       </div>
 
       <div className="filter-toolbar">
@@ -2270,6 +2274,7 @@ function CreateTicketPage({
   onCancel,
   submitting,
   requesterName,
+  isStaff = false,
   suggestions = [],
   suggestionsLoading = false,
   onOpenArticle,
@@ -2281,11 +2286,8 @@ function CreateTicketPage({
           <Ticket size={24} />
         </div>
         <div>
-          <h2>Submit a support request</h2>
-          <p>
-            Provide clear information about the issue so the IT team can
-            investigate and resolve it.
-          </p>
+          <h2>{isStaff ? "Create ticket on behalf of an employee" : "Submit a support request"}</h2>
+          <p>{isStaff ? "Record an issue reported by an employee outside the portal. The employee will be the requester and you will be recorded as the creator." : "Provide clear information about the issue so the IT team can investigate and resolve it."}</p>
         </div>
       </div>
 
@@ -2314,9 +2316,9 @@ function CreateTicketPage({
           </div>
 
           <div className="form-field">
-            <label>Requested by</label>
-            <div className="requester-auto-value" style={{ padding: "11px 12px", border: "1px solid #e2e8f0", borderRadius: 9, background: "#f8fafc", color: "#334155", minHeight: 44 }}>{requesterName}</div>
-            <small>Automatically taken from your signed-in account.</small>
+            <label htmlFor="requestedForEmail">{isStaff ? "Employee email *" : "Requested by"}</label>
+            {isStaff ? <input id="requestedForEmail" name="requestedForEmail" type="email" value={formData.requestedForEmail} onChange={onChange} placeholder="employee@company.com" maxLength={254} required /> : <div className="requester-auto-value" style={{ padding: "11px 12px", border: "1px solid #e2e8f0", borderRadius: 9, background: "#f8fafc", color: "#334155", minHeight: 44 }}>{requesterName}</div>}
+            <small>{isStaff ? "Enter the active employee account this ticket is being raised for." : "Automatically taken from your signed-in account."}</small>
           </div>
 
           <div className="form-field">
