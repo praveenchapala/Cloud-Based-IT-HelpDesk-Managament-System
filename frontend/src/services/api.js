@@ -501,3 +501,8 @@ export const updateFeedbackAction = async (actionId, updates) => {
   const response = await API.patch(`/feedback/admin/actions/${encodeURIComponent(actionId)}`, updates);
   return response.data;
 };
+
+export const submitFeedbackFollowup = async (feedbackId, outcome, comment = "") => {
+  const response = await API.post(`/feedback/${encodeURIComponent(feedbackId)}/follow-up`, { outcome, comment });
+  return response.data;
+};
