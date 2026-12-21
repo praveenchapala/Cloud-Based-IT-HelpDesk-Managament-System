@@ -221,7 +221,8 @@ dynamoDB.send = async (command) => {
       const existingRecords = [
         ...tickets.values(),
         ...userRecords.values(),
-        ...notificationRecords.values()
+        ...notificationRecords.values(),
+        ...auditRecords.values()
       ];
       if (
         input.ConditionExpression === "attribute_not_exists(id)" &&
@@ -328,7 +329,7 @@ function isAuthenticationUserLookup(command) {
 
 function createToken(user) {
   return jwt.sign(
-    { role: user.role, dbid: user.dbid },
+    { role: user.role, dbid: user.dbid, sessionVersion: 0 },
     process.env.JWT_SECRET,
     {
       subject: user.id,
@@ -428,6 +429,14 @@ beforeEach(() => {
   tickets.clear();
   notificationRecords.clear();
   auditRecords.clear();
+  for (const record of userRecords.values()) {
+    record.is_active = 1;
+    record.sessionVersion = 0;
+    delete record.updated_at;
+    delete record.status_changed_at;
+    delete record.status_changed_by;
+    delete record.status_change_reason;
+  }
   nextNotificationPartitionId = 900000;
 
   tickets.set(
