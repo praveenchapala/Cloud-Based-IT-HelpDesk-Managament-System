@@ -25,8 +25,17 @@ export async function submitTicketFeedback({ ticketId, employee, input }) {
   validateRatings(input);
   const ticket = await findTicket(id);
   if (!ticket) throw fail("Ticket not found.", "TICKET_NOT_FOUND");
-  const owner = ticket.employeeId ?? ticket.userId ?? ticket.createdBy ?? ticket.requesterId ?? ticket.ownerId;
-  if (!sameId(owner, employee.id) && String(ticket.employeeEmail || ticket.userEmail || ticket.email || "").toLowerCase() !== String(employee.email || "").toLowerCase()) throw fail("You can only submit feedback for your own ticket.", "FORBIDDEN");
+  // Ticket creation stores the actual requester identity in requestedFor*.
+  // This must take precedence over createdBy* because staff can create tickets
+  // on behalf of employees. Legacy ownership fields remain supported.
+  const ownerId = ticket.requestedForUserId ?? ticket.createdByUserId ??
+    ticket.employeeId ?? ticket.userId ?? ticket.createdBy ?? ticket.requesterId ?? ticket.ownerId;
+  const ownerEmail = ticket.requestedForEmail ?? ticket.createdByEmail ??
+    ticket.employeeEmail ?? ticket.userEmail ?? ticket.email;
+  const ownsById = Boolean(employee.id) && sameId(ownerId, employee.id);
+  const ownsByEmail = Boolean(employee.email) &&
+    String(ownerEmail || "").trim().toLowerCase() === String(employee.email).trim().toLowerCase();
+  if (!ownsById && !ownsByEmail) throw fail("You can only submit feedback for your own ticket.", "FORBIDDEN");
   if (String(ticket.status || "").toLowerCase() !== "resolved") throw fail("Feedback is available after a ticket is resolved.", "TICKET_NOT_RESOLVED");
   const comment = cleanText(input.comment);
   if (comment.length > 1200) throw fail("Comment cannot exceed 1,200 characters.", "FEEDBACK_VALIDATION");
