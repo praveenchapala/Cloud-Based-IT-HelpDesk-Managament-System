@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertCircle, BarChart3, CheckCircle2, Clock3, RefreshCw, Ticket
+  Activity, AlertCircle, BarChart3, CheckCircle2, RefreshCw, Ticket
 } from "lucide-react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart,
+  Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
 import { getMyAnalytics } from "../services/api";
@@ -81,12 +81,11 @@ export default function EmployeeAnalytics() {
   }, [range, custom]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const params = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
       const result = await getMyAnalytics(params);
       setReport(result.data || null);
+      setError("");
     } catch (err) {
       setError(err.response?.data?.message || "Unable to load your analytics. Please try again.");
     } finally {
