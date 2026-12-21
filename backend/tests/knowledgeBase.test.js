@@ -39,10 +39,9 @@ dynamoDB.send = async (command) => {
       const item = [...records.values()].find(record => record.id === input.Key.id);
       const names = input.ExpressionAttributeNames || {};
       const values = input.ExpressionAttributeValues || {};
-      if (!item || item.recordType !== "KNOWLEDGE_ARTICLE" || item.status !== "PUBLISHED") {
-        throw conditionalFailure();
-      }
+      if (!item || item.recordType !== "KNOWLEDGE_ARTICLE") throw conditionalFailure();
       if (input.UpdateExpression.includes("#feedback.#user")) {
+        if (item.status !== "PUBLISHED") throw conditionalFailure();
         const userId = names["#user"];
         if (Object.hasOwn(item.feedbackByUser || {}, userId)) throw conditionalFailure();
         item.feedbackByUser ||= {};
@@ -50,6 +49,7 @@ dynamoDB.send = async (command) => {
         const field = names["#count"];
         item[field] = Number(item[field] || 0) + 1;
       } else if (input.UpdateExpression.includes("#viewCount")) {
+        if (item.status !== "PUBLISHED") throw conditionalFailure();
         item.viewCount = Number(item.viewCount || 0) + 1;
       } else {
         for (const [alias, field] of Object.entries(names)) {
