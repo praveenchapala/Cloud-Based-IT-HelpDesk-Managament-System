@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createTicket } from "../services/api";
+import { createTicket, reviewServiceRequest as linkServiceTicket } from "../services/api";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Clock3, Code2, FolderKey,
   Globe, Laptop, Mail, MonitorDown, Plus, RefreshCw, Search, ShieldCheck,
@@ -85,7 +85,10 @@ export default function ServiceCatalog({ role, user }) {
             ].filter(Boolean).join("\n")
           });
           const ticketId = ticket?.data?.id ?? ticket?.id ?? null;
-          if (ticketId) confirmation = `Request submitted and linked to support ticket #${ticketId}.`;
+          if (ticketId) {
+            await linkServiceTicket(created.requestId, { action: "LINK_TICKET", ticketId });
+            confirmation = `Request submitted and linked to support ticket #${ticketId}.`;
+          }
         } catch {
           confirmation = "Your service request was saved, but ticket hand-off failed. It remains visible in My requests.";
         }
@@ -123,7 +126,7 @@ export default function ServiceCatalog({ role, user }) {
     <div className="src-tabs"><button className={tab==="catalog"||tab==="form"?"active":""} onClick={()=>{setTab("catalog");setSelected(null);}}>Service catalog</button><button className={tab==="requests"?"active":""} onClick={()=>{setTab("requests");setSelected(null);}}>{isEmployee?"My requests":"Request queue"} <span>{requests.length}</span></button></div>
     {tab==="catalog" && <>
       <div className="src-intro-row"><div><h3>Browse available services</h3><p>Select the service that best matches what you need.</p></div><div className="src-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search services..."/></div></div>
-      {loading ? <div className="src-grid">{[1,2,3,4].map(n=><div className="src-skeleton" key={n}/>)}</div> : <div className="src-grid">{filteredCatalog.map(item=>{const Icon=iconMap[item.icon]||ClipboardList;return <article className="src-service-card" key={item.id}><div className="src-card-top"><span className="src-icon"><Icon size={22}/></span>{item.approval?<span className="src-approval">Approval required</span>:<span className="src-direct">Direct request</span>}</div><span className="src-category">{item.category}</span><h3>{item.name}</h3><p>{item.description}</p><div className="src-card-footer"><span>{item.priority} priority</span><button onClick={()=>startRequest(item)}>Request service <ArrowRight size={15}/></button></div></article>;})}</div>}
+      {loading ? <div className="src-grid">{[1,2,3,4].map(n=><div className="src-skeleton" key={n}/>)}</div> : <div className="src-grid">{filteredCatalog.map(item=>{const Icon=iconMap[item.icon]||ClipboardList;return <article className="src-service-card" key={item.id}><div className="src-card-top"><span className="src-icon"><Icon size={22}/></span>{item.approval?<span className="src-approval">Approval required</span>:<span className="src-direct">Direct request</span>}</div><span className="src-category">{item.category}</span><h3>{item.name}</h3><p>{item.description}</p><div className="src-card-footer"><span>{item.priority} priority</span><button onClick={()=>isEmployee && startRequest(item)} disabled={!isEmployee}>{isEmployee?"Request service":"Employee request"} <ArrowRight size={15}/></button></div></article>;})}</div>}
     </>}
     {tab==="form" && selected && <form className="src-form" onSubmit={submit}>
       <button type="button" className="src-back" onClick={()=>{setTab("catalog");setSelected(null);}}><ArrowLeft size={16}/> Back to catalog</button>
