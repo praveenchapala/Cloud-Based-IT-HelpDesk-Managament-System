@@ -2542,3 +2542,68 @@ test("Admin cannot deactivate the last active administrator", async () => {
   });
   assert.equal(response.status, 403);
 });
+
+
+test("Employee can retrieve personal analytics without seeing another employee's tickets", async () => {
+  tickets.set(1002, {
+    id: 1002, recordType: "TICKET", title: "Employee A ticket",
+    description: "Owned by A", createdByUserId: users.employeeA.id,
+    createdByEmail: users.employeeA.email, department: "IT", category: "Network",
+    priority: "High", status: "Resolved",
+    createdAt: "2026-12-01T10:00:00.000Z",
+    firstResponseAt: "2026-12-01T10:20:00.000Z",
+    resolvedAt: "2026-12-01T11:00:00.000Z"
+  });
+
+  const response = await apiRequest("GET", "/api/analytics/me", tokens.employeeA);
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.success, true);
+  assert.equal(result.data.total, 1);
+  assert.equal(result.data.resolved, 1);
+  assert.equal(result.data.active, 0);
+  assert.equal(result.data.categoryCounts.Network, 1);
+});
+
+test("Employee analytics ignores a requested user ID and uses the authenticated employee", async () => {
+  tickets.set(1002, {
+    id: 1002, recordType: "TICKET", title: "Employee A ticket",
+    description: "Owned by A", createdByUserId: users.employeeA.id,
+    createdByEmail: users.employeeA.email, department: "IT", priority: "Low",
+    status: "Open", createdAt: "2026-12-01T10:00:00.000Z"
+  });
+
+  const response = await apiRequest(
+    "GET",
+    "/api/analytics/me?userId=test-employee-b",
+    tokens.employeeA
+  );
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.data.total, 1);
+});
+
+test("Only employee accounts can access personal analytics", async () => {
+  for (const token of [tokens.admin, tokens.supportA]) {
+    const response = await apiRequest("GET", "/api/analytics/me", token);
+    assert.equal(response.status, 403);
+  }
+});
+
+test("Employee analytics validates date ranges", async () => {
+  const invalidDate = await apiRequest(
+    "GET",
+    "/api/analytics/me?from=2026-02-30",
+    tokens.employeeA
+  );
+  assert.equal(invalidDate.status, 400);
+
+  const reversed = await apiRequest(
+    "GET",
+    "/api/analytics/me?from=2026-12-20&to=2026-12-01",
+    tokens.employeeA
+  );
+  assert.equal(reversed.status, 400);
+});
