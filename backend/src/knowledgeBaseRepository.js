@@ -51,7 +51,7 @@ export async function createArticleRecord(data) {
       summary: data.summary, category: data.category, tags: data.tags,
       content: data.content, status: "DRAFT", createdBy: data.createdBy,
       createdAt: now, updatedAt: now, viewCount: 0, helpfulCount: 0,
-      notHelpfulCount: 0, version: 1
+      notHelpfulCount: 0, feedbackByUser: {}, version: 1
     };
     try {
       await dynamoDB.send(new PutCommand({
@@ -96,14 +96,20 @@ export async function incrementArticleView(article) {
   }));
 }
 
-export async function submitArticleFeedback(article, helpful) {
+export async function submitArticleFeedback(article, helpful, userId) {
   const field = helpful ? "helpfulCount" : "notHelpfulCount";
   const result = await dynamoDB.send(new UpdateCommand({
     TableName: TABLE_NAME, Key: { id: article.id },
-    UpdateExpression: "SET #count = if_not_exists(#count, :zero) + :one",
-    ConditionExpression: "#recordType = :recordType AND #status = :published",
-    ExpressionAttributeNames: { "#count": field, "#recordType": "recordType", "#status": "status" },
-    ExpressionAttributeValues: { ":zero": 0, ":one": 1, ":recordType": RECORD_TYPE, ":published": "PUBLISHED" },
+    UpdateExpression: "SET #feedback.#user = :helpful, #count = if_not_exists(#count, :zero) + :one",
+    ConditionExpression: "#recordType = :recordType AND #status = :published AND attribute_not_exists(#feedback.#user)",
+    ExpressionAttributeNames: {
+      "#feedback": "feedbackByUser", "#user": String(userId),
+      "#count": field, "#recordType": "recordType", "#status": "status"
+    },
+    ExpressionAttributeValues: {
+      ":helpful": helpful, ":zero": 0, ":one": 1,
+      ":recordType": RECORD_TYPE, ":published": "PUBLISHED"
+    },
     ReturnValues: "ALL_NEW"
   }));
   return result.Attributes;
