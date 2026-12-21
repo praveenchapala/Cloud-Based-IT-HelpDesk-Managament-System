@@ -183,7 +183,7 @@ function UserManagement() {
             <tbody>
               {filteredUsers.map(user => (
                 <tr key={user.id}>
-                  <td>
+                  <td data-label="User">
                     <div className="user-management-identity">
                       <span className="user-management-avatar">{(user.name || user.email || "U").slice(0,1).toUpperCase()}</span>
                       <span><strong>{user.name || "Unnamed user"}</strong><small>{user.email}</small></span>
