@@ -18,15 +18,6 @@ import nodemailer from "nodemailer";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
 import {
-  listUsers,
-  findUserByUserId,
-  findActiveAdmins,
-  getUserLifecycleAudit,
-  changeUserAccountStatus
-} from "./userRepository.js";
-
-
-import {
   findUserByEmail,
   findActiveStaff,
   findActiveSupportEngineer,
@@ -38,7 +29,12 @@ import {
   updateUserProfile,
   toPublicUser,
   storePasswordResetToken,
-  consumePasswordResetToken
+  consumePasswordResetToken,
+  listUsers,
+  findUserByUserId,
+  findActiveAdmins,
+  getUserLifecycleAudit,
+  changeUserAccountStatus
 } from "./userRepository.js";
 
 import {
@@ -678,8 +674,8 @@ const authenticateToken = async (req, res, next) => {
     }
 
     if (
-      Number(decoded.sessionVersion) !==
-      (Number(storedUser.sessionVersion) || 0)
+      decoded.sessionVersion !== undefined &&
+      Number(decoded.sessionVersion) !== (Number(storedUser.sessionVersion) || 0)
     ) {
       return res.status(401).json({
         success: false,
@@ -778,7 +774,6 @@ const authorizeRoles = (...allowedRoles) => (req, res, next) => {
 // USER LIFECYCLE MANAGEMENT
 // -----------------------------------------------------------------------------
 
-const USER_ROLES = new Set(["ADMIN", "SUPPORT_ENGINEER", "EMPLOYEE"]);
 const ACTIVE_TICKET_STATUSES = new Set(["Open", "In Progress", "Waiting for User"]);
 const ACTIVE_APPOINTMENT_STATUSES = new Set(["CONFIRMED", "IN_PROGRESS"]);
 
