@@ -13,6 +13,7 @@ import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import KnowledgeBase from "./components/KnowledgeBase";
 import ServiceCatalog from "./components/ServiceCatalog";
+import UserManagement from "./components/UserManagement";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -676,6 +677,8 @@ function App() {
             ? "IT Service Request Catalog"
           : activePage === "Incidents"
             ? "Incident Command Center"
+            : activePage === "User Management"
+              ? "User management"
             : activePage === "Technicians"
               ? "Technician management"
               : activePage === "Appointments"
@@ -821,6 +824,16 @@ function App() {
             >
               <AlertCircle size={19} />
               <span>Incidents</span>
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              className={`nav-link ${activePage === "User Management" ? "active" : ""}`}
+              onClick={() => navigate("User Management")}
+            >
+              <UserRound size={19} />
+              <span>User management</span>
             </button>
           )}
 
@@ -1143,6 +1156,10 @@ function App() {
 
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
             <IncidentCommandCenter isAdmin={isAdmin} />
+          )}
+
+          {activePage === "User Management" && isAdmin && (
+            <UserManagement />
           )}
 
           {activePage === "Technicians" && (isAdmin || isSupportEngineer) && (
