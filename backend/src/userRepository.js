@@ -590,7 +590,6 @@ export async function changeUserAccountStatus({
   performedBy,
   reason
 }) {
-  const { TransactWriteCommand } = await import("@aws-sdk/lib-dynamodb");
   const now = new Date().toISOString();
   const auditId = randomUUID();
   const nextSessionVersion = (Number(user.sessionVersion) || 0) + 1;
