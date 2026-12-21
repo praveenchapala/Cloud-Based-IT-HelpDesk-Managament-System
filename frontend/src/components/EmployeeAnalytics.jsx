@@ -94,7 +94,10 @@ export default function EmployeeAnalytics() {
     }
   }, [filters]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const requestId = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(requestId);
+  }, [load]);
 
   const data = report || {};
   const statusData = useMemo(
