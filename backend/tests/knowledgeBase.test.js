@@ -51,6 +51,11 @@ dynamoDB.send = async (command) => {
         item[field] = Number(item[field] || 0) + 1;
       } else if (input.UpdateExpression.includes("#viewCount")) {
         item.viewCount = Number(item.viewCount || 0) + 1;
+      } else {
+        for (const [alias, field] of Object.entries(names)) {
+          const valueKey = `:${alias.slice(1)}`;
+          if (Object.hasOwn(values, valueKey) && ![":recordType", ":version"].includes(valueKey)) item[field] = values[valueKey];
+        }
       }
       return { Attributes: structuredClone(item) };
     }
