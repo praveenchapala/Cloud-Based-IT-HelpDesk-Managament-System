@@ -7,7 +7,7 @@ import {
   ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
 import { getMyAnalytics } from "../services/api";
-import "./employee-analytics.css";
+import "./EmployeeAnalytics.css";
 
 const PRESETS = [
   { label: "Last 7 days", days: 7 },
