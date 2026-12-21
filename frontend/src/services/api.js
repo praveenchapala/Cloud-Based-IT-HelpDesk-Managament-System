@@ -449,3 +449,10 @@ export const getAdminUserLifecycleHistory = async (userId) => {
   );
   return response.data;
 };
+
+
+// Employee personal analytics
+export const getMyAnalytics = async (filters = {}) => {
+  const response = await API.get("/analytics/me", { params: filters });
+  return response.data;
+};

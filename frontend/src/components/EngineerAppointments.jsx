@@ -76,11 +76,8 @@ export default function EngineerAppointments() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadAppointments = useCallback(async ({ silent = false } = {}) => {
+  const loadAppointments = useCallback(async () => {
     try {
-      if (silent) setRefreshing(true);
-      else setLoading(true);
-      setError("");
 
       const response = await getMyEngineerAppointments();
       setAppointments(extractAppointments(response));
@@ -95,6 +92,11 @@ export default function EngineerAppointments() {
   useEffect(() => {
     void loadAppointments();
   }, [loadAppointments]);
+
+  function refreshAppointments() {
+    setRefreshing(true);
+    void loadAppointments();
+  }
 
   const counts = useMemo(() => ({
     total: appointments.length,
@@ -139,7 +141,7 @@ export default function EngineerAppointments() {
         <button
           type="button"
           className="ea-refresh"
-          onClick={() => loadAppointments({ silent: true })}
+          onClick={refreshAppointments}
           disabled={refreshing || loading}
         >
           <RefreshCw size={16} className={refreshing ? "ea-spin" : ""} />

@@ -11,6 +11,7 @@ import TechnicianManagement from "./components/TechnicianManagement";
 import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
+import EmployeeAnalytics from "./components/EmployeeAnalytics";
 import KnowledgeBase from "./components/KnowledgeBase";
 import ServiceCatalog from "./components/ServiceCatalog";
 import UserManagement from "./components/UserManagement";
@@ -173,13 +174,6 @@ function App() {
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
 
-  useEffect(() => {
-    setProfileName(user?.name || "");
-    setProfilePhotoPreview(user?.profileImageUrl || "");
-    setProfilePhotoFile(null);
-  }, [user?.id, user?.name, user?.profileImageUrl]);
-
-
   const [activePage, setActivePage] = useState("Dashboard");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -264,6 +258,9 @@ function App() {
 
       setNotificationsOpen(false);
       if (notification.incidentId) {
+        setKnowledgeArticleToOpen(null);
+        setArticleSuggestions([]);
+        setSuggestionsLoading(false);
         setActivePage("Incidents");
         setMobileMenuOpen(false);
         setError("");
@@ -365,15 +362,7 @@ function App() {
   }
 
   useEffect(() => {
-    if (activePage !== "Knowledge Base") setKnowledgeArticleToOpen(null);
-  }, [activePage]);
-
-  useEffect(() => {
-    if (activePage !== "Create Ticket" || formData.title.trim().length < 3) {
-      setArticleSuggestions([]);
-      setSuggestionsLoading(false);
-      return;
-    }
+    if (activePage !== "Create Ticket" || formData.title.trim().length < 3) return;
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       setSuggestionsLoading(true);
@@ -477,6 +466,11 @@ function App() {
   function navigate(page) {
     if (page === "Create Ticket" && user?.role !== "EMPLOYEE" && user?.role !== "ADMIN" && user?.role !== "SUPPORT_ENGINEER") return;
     setActivePage(page);
+    if (page !== "Knowledge Base") setKnowledgeArticleToOpen(null);
+    if (page !== "Create Ticket") {
+      setArticleSuggestions([]);
+      setSuggestionsLoading(false);
+    }
     setMobileMenuOpen(false);
     setError("");
     setSuccess("");
@@ -488,6 +482,9 @@ function App() {
 
   function openTicket(ticketId) {
     setSelectedTicketId(ticketId);
+    setKnowledgeArticleToOpen(null);
+    setArticleSuggestions([]);
+    setSuggestionsLoading(false);
     setActivePage("Ticket Details");
     setMobileMenuOpen(false);
     setError("");
@@ -496,6 +493,11 @@ function App() {
 
   function handleInputChange(event) {
     const { name, value } = event.target;
+
+    if (name === "title" && value.trim().length < 3) {
+      setArticleSuggestions([]);
+      setSuggestionsLoading(false);
+    }
 
     setFormData((previous) => ({
       ...previous,
@@ -726,6 +728,8 @@ function App() {
       }
       const updatedUser = await updateMyProfile({ name: normalizedName, profileImageUrl });
       updateUser(updatedUser);
+      setProfileName(updatedUser?.name || normalizedName);
+      setProfilePhotoPreview(updatedUser?.profileImageUrl || "");
       setProfilePhotoFile(null);
       setProfileMessage("Profile updated successfully.");
     } catch (saveError) {
@@ -779,6 +783,13 @@ function App() {
             <button className={`nav-link ${activePage === "Analytics" ? "active" : ""}`} onClick={() => navigate("Analytics")}>
               <BarChart3 size={19} />
               <span>Analytics</span>
+            </button>
+          )}
+
+          {user?.role === "EMPLOYEE" && (
+            <button className={`nav-link ${activePage === "My Analytics" ? "active" : ""}`} onClick={() => navigate("My Analytics")}>
+              <BarChart3 size={19} />
+              <span>My Analytics</span>
             </button>
           )}
 
@@ -1097,6 +1108,7 @@ function App() {
           )}
 
           {activePage === "Analytics" && isAdmin && <AnalyticsDashboard />}
+          {activePage === "My Analytics" && user?.role === "EMPLOYEE" && <EmployeeAnalytics />}
 
           {activePage === "Tickets" && (
             <TicketsPage

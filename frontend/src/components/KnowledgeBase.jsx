@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Archive, ArrowLeft, BookOpen, CheckCircle2, ChevronRight, CircleHelp,
+  Archive, ArrowLeft, BookOpen, ChevronRight, CircleHelp,
   Clock3, FileText, Filter, Lightbulb, Plus, Search, ShieldCheck,
   Sparkles, ThumbsDown, ThumbsUp, Trash2, Wrench, X
 } from "lucide-react";
@@ -29,15 +29,14 @@ export default function KnowledgeBase({ role, initialArticleId = null }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  async function loadArticles() {
-    setLoading(true); setError("");
+  const loadArticles = useCallback(async () => {
     try {
       const result = await getKnowledgeArticles({ q: query, category, ...(canManage && manage ? { manage: "true" } : {}) });
       setArticles(result.articles || []);
     } catch (err) { setError(err.response?.data?.message || "Unable to load knowledge articles."); }
     finally { setLoading(false); }
-  }
-  useEffect(() => { const id = window.setTimeout(() => void loadArticles(), 250); return () => window.clearTimeout(id); }, [query, category, manage, canManage]);
+  }, [query, category, manage, canManage]);
+  useEffect(() => { const id = window.setTimeout(() => void loadArticles(), 250); return () => window.clearTimeout(id); }, [loadArticles]);
   useEffect(() => { if (initialArticleId) void openArticle(initialArticleId); }, [initialArticleId]);
 
   async function openArticle(id) {
@@ -77,7 +76,6 @@ export default function KnowledgeBase({ role, initialArticleId = null }) {
     finally { setFeedbackSaving(false); }
   }
 
-  const publishedCount = articles.filter(article => article.status === "PUBLISHED").length;
   const visibleArticles = useMemo(() => articles, [articles]);
   const updateSection = (index, patch) => setDraft(current => ({ ...current, content: current.content.map((section, i) => i === index ? { ...section, ...patch } : section) }));
 

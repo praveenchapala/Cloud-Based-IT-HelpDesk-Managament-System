@@ -80,8 +80,6 @@ export default function AnalyticsDashboard() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const params = Object.fromEntries(
         Object.entries(filters).filter(([, value]) => value)

@@ -59,7 +59,6 @@ export default function EmployeeAppointments() {
 
   const loadAppointments = useCallback(async () => {
     try {
-      setAppointmentsLoading(true);
       const response = await getMyAppointments();
       setAppointments(unwrapAppointments(response));
     } catch (err) {
@@ -70,6 +69,11 @@ export default function EmployeeAppointments() {
   }, []);
 
   useEffect(() => { void loadAppointments(); }, [loadAppointments]);
+
+  function refreshAppointments() {
+    setAppointmentsLoading(true);
+    void loadAppointments();
+  }
 
   const selectedSlotData = useMemo(
     () => slots.find(slot => slot.scheduledStart === selectedSlot),
@@ -260,7 +264,7 @@ export default function EmployeeAppointments() {
       <section className="eab-panel">
         <div className="eab-section-title eab-appointments-heading">
           <div><h3>My appointments</h3><p>View and manage your scheduled support sessions.</p></div>
-          <button type="button" className="eab-refresh" onClick={loadAppointments} disabled={appointmentsLoading}><RefreshCw size={15}/> Refresh</button>
+          <button type="button" className="eab-refresh" onClick={refreshAppointments} disabled={appointmentsLoading}><RefreshCw size={15}/> Refresh</button>
         </div>
         {appointmentsLoading ? (
           <div className="eab-empty"><span className="eab-spinner"/><strong>Loading your appointments...</strong></div>
