@@ -71,6 +71,7 @@ export async function processServiceRequest(user, requestId, input = {}) {
   const history = [...(request.approvalHistory || [])];
   const comments = [...(request.comments || [])];
   if (action === "APPROVE") {
+    if (user?.role === "SUPPORT_ENGINEER" && request.requestedByUserId === String(user.id)) throw fail("You cannot approve your own request.", "FORBIDDEN");
     if (!request.requiresApproval || request.approvalStatus !== "PENDING") throw fail("This request is not awaiting approval.");
     history.push({ eventId: randomUUID(), action, actorId: String(user.id), actorName: user.name, comment: String(input.comment || "").trim(), createdAt: now });
     return updateServiceRequestRecord(request, { approvalStatus: "APPROVED", requestStatus: "APPROVED", approvalHistory: history, approvedAt: now });
