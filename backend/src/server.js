@@ -1525,7 +1525,7 @@ app.post(
         employeeEmail: requester.email,
         createdByUserId: req.user.id,
         createdByEmail: req.user.email,
-        requestedForUserId: requester.id,
+        requestedForUserId: requester.userId,
         requestedForEmail: requester.email,
         creationSource: isStaffCreator ? "STAFF_ON_BEHALF" : "EMPLOYEE_PORTAL",
 
@@ -1564,7 +1564,7 @@ app.post(
         console.error("Incident correlation failed after ticket creation:", error);
       });
 
-      if (isStaffCreator && requester.userId !== req.user.id) {
+      if (isStaffCreator) {
         await safeCreateNotification({
           userId: requester.userId,
           ticketId,
