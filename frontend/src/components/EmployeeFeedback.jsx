@@ -3,7 +3,13 @@ import { CheckCircle2, ChevronRight, ClipboardCheck, MessageSquareHeart, Refresh
 import { createFeedbackAction, getAdminFeedback, getFeedbackActions, getFeedbackInsights, getFeedbackOverview, getMyFeedback, getTickets, submitFeedbackFollowup, submitGeneralFeedback, submitTicketFeedback, updateFeedbackAction, updateFeedbackStatus } from "../services/api";
 import "./feedback.css";
 
-const formatDate = (value) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+const formatDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+};
 const statusLabel = (value) => String(value || "NEW").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
 
 function Stars({ value, onChange, label }) {
@@ -52,7 +58,13 @@ function EmployeeView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = useCallback(async () => { setError(""); try { const result = await getMyFeedback(); setItems(result.feedback || []); } catch (err) { setError(err.response?.data?.message || "Unable to load your feedback."); } finally { setLoading(false); } }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
   return <main className="feedback-page">
     <header className="feedback-hero"><div><span className="feedback-eyebrow">EMPLOYEE EXPERIENCE</span><h1>Your voice shapes better IT support.</h1><p>Share feedback, highlight recurring friction and help make everyday technology work better.</p></div><div className="feedback-hero-mark"><MessageSquareHeart size={34}/><span>Listen · Improve · Verify</span></div></header>
     <div className="feedback-employee-grid"><div className="feedback-employee-forms"><TicketFeedbackForm onSubmitted={load}/><FeedbackForm onSubmitted={load}/></div><section className="feedback-panel feedback-history"><div className="feedback-section-heading"><div><span className="feedback-eyebrow">YOUR CONTRIBUTIONS</span><h2>Feedback history</h2></div><button className="feedback-icon-button" onClick={load} aria-label="Refresh feedback"><RefreshCw size={17}/></button></div>
@@ -66,7 +78,13 @@ function AdminView() {
   const [loading, setLoading] = useState(true), [error, setError] = useState(""), [filter, setFilter] = useState("ALL");
   const [selected, setSelected] = useState(null), [actionForm, setActionForm] = useState({ title: "", description: "", priority: "MEDIUM", dueDate: "" }), [saving, setSaving] = useState(false);
   const load = useCallback(async () => { setError(""); try { const [o,f,a,i] = await Promise.all([getFeedbackOverview(),getAdminFeedback(),getFeedbackActions(),getFeedbackInsights()]); setOverview(o.data || {}); setItems(f.feedback || []); setActions(a.actions || []); setInsights(i.insights || []); } catch (err) { setError(err.response?.data?.message || "Unable to load feedback management."); } finally { setLoading(false); } }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void load();
+    });
+    return () => { cancelled = true; };
+  }, [load]);
   const visible = useMemo(() => items.filter((item) => filter === "ALL" || (filter === "NEGATIVE" ? item.overallRating <= 2 || item.resolutionConfirmed === "NO" : item.status === filter)), [items, filter]);
   const saveAction = async (event) => { event.preventDefault(); if (!selected) return; setSaving(true); try { await createFeedbackAction({ ...actionForm, feedbackIds: [selected.feedbackId] }); await updateFeedbackStatus(selected.feedbackId, "ACTION_REQUIRED"); setSelected(null); setActionForm({ title: "", description: "", priority: "MEDIUM", dueDate: "" }); await load(); } catch (err) { setError(err.response?.data?.message || "Unable to create improvement action."); } finally { setSaving(false); } };
   const setStatus = async (item, status) => { try { await updateFeedbackStatus(item.feedbackId, status); await load(); } catch (err) { setError(err.response?.data?.message || "Unable to update feedback status."); } };
