@@ -5,7 +5,8 @@ import {
   GetCommand,
   ScanCommand,
   PutCommand,
-  UpdateCommand
+  UpdateCommand,
+  TransactWriteCommand
 } from "@aws-sdk/lib-dynamodb";
 
 import { dynamoDB, TABLE_NAME } from "./dynamodb.js";
@@ -362,6 +363,7 @@ export async function createUser({
       password_hash: passwordHash,
       role,
       is_active: 1,
+      sessionVersion: 0,
       created_at: new Date().toISOString()
     };
 
@@ -448,6 +450,7 @@ export function toPublicUser(user) {
     email: user.email,
     role: user.role,
     is_active: Number(user.is_active),
+    sessionVersion: Number(user.sessionVersion) || 0,
     created_at: user.created_at,
     skills: Array.isArray(user.skills)
       ? user.skills
