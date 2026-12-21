@@ -7,7 +7,8 @@ import {
   getReopenCount,
   getTicketCreatedAt,
   isTicketRecord,
-  summarizeTickets
+  summarizeTickets,
+  summarizeEmployeeTickets
 } from "../src/analytics/analyticsMetrics.js";
 
 test("identifies current and legacy tickets without counting other record types", () => {
