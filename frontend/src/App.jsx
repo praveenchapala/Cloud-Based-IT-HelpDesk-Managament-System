@@ -35,6 +35,7 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
+  MessageSquareHeart,
   Plus,
   RefreshCw,
   Search,
