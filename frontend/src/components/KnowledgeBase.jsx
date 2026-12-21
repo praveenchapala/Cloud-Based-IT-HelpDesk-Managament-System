@@ -5,7 +5,7 @@ import { getKnowledgeArticles, getKnowledgeArticle, createKnowledgeArticle, upda
 const categories = ["Network", "Hardware", "Software", "Email", "Security", "VPN", "Accounts", "Other"];
 const emptyDraft = { title: "", summary: "", category: "Network", tags: "", content: [{ heading: "Troubleshooting steps", steps: [""] }] };
 
-export default function KnowledgeBase({ role }) {
+export default function KnowledgeBase({ role, initialArticleId = null }) {
   const canManage = role === "ADMIN" || role === "SUPPORT_ENGINEER";
   const [articles, setArticles] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -28,6 +28,10 @@ export default function KnowledgeBase({ role }) {
     finally { setLoading(false); }
   }
   useEffect(() => { const id = window.setTimeout(() => void loadArticles(), 250); return () => window.clearTimeout(id); }, [query, category, manage]);
+
+  useEffect(() => {
+    if (initialArticleId) void openArticle(initialArticleId);
+  }, [initialArticleId]);
 
   async function openArticle(id) {
     setError(""); setMessage("");
