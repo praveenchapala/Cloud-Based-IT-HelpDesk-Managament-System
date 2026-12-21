@@ -65,7 +65,6 @@ export async function processServiceRequest(user, requestId, input = {}) {
   if (!staff(user)) throw fail("Only IT staff can process service requests.", "FORBIDDEN");
   const request = await getServiceRequestById(requestId);
   if (!request) throw fail("Service request not found.", "SERVICE_REQUEST_NOT_FOUND");
-  if (user?.role === "SUPPORT_ENGINEER" && request.requestedByUserId === String(user.id) && request.requestStatus === "PENDING_APPROVAL") throw fail("A support engineer cannot approve their own service request.", "FORBIDDEN");
   const action = input.action;
   const now = new Date().toISOString();
   const history = [...(request.approvalHistory || [])];
