@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createTicket, reviewServiceRequest as linkServiceTicket } from "../services/api";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, CheckCircle2, Clock3, Code2, FolderKey,
-  Globe, Laptop, Mail, MonitorDown, Plus, RefreshCw, Search, ShieldCheck,
-  UserPlus, X, ClipboardList, CircleAlert, MessageSquare
+  Globe, Laptop, Mail, MonitorDown, RefreshCw, Search, ShieldCheck,
+  UserPlus, X, ClipboardList, CircleAlert
 } from "lucide-react";
 import {
   getServiceCatalog, submitServiceRequest, getMyServiceRequests,
