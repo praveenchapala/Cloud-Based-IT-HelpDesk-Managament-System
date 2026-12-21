@@ -150,3 +150,49 @@ test("includes legacy tickets with missing creation dates when unfiltered and re
   assert.equal(dateFiltered.total, 0);
   assert.equal(dateFiltered.dataQuality.missingCreationTimestamp, 1);
 });
+
+
+test("summarizes employee ticket statistics without mixing ticket cohorts", () => {
+  const records = [
+    {
+      recordType: "TICKET", id: 1, title: "VPN", description: "VPN issue",
+      createdAt: "2026-01-10T10:00:00.000Z", firstResponseAt: "2026-01-10T10:30:00.000Z",
+      resolvedAt: "2026-01-10T12:00:00.000Z", status: "Resolved", priority: "High",
+      category: "Network"
+    },
+    {
+      recordType: "TICKET", id: 2, title: "Laptop", description: "Laptop issue",
+      createdAt: "2026-02-10T10:00:00.000Z", status: "In Progress",
+      priority: "Critical", category: "Hardware"
+    },
+    { recordType: "USER", userId: "employee-2", role: "EMPLOYEE" }
+  ];
+
+  const result = summarizeEmployeeTickets(records);
+  assert.equal(result.total, 2);
+  assert.equal(result.resolved, 1);
+  assert.equal(result.active, 1);
+  assert.equal(result.averageFirstResponseMs, 1800000);
+  assert.equal(result.averageResolutionMs, 7200000);
+  assert.equal(result.fastestResolutionMs, 7200000);
+  assert.equal(result.longestResolutionMs, 7200000);
+  assert.deepEqual(result.monthlyTrend, [
+    { month: "2026-01", created: 1, resolved: 1 },
+    { month: "2026-02", created: 1, resolved: 0 }
+  ]);
+  assert.equal(result.categoryCounts.Network, 1);
+  assert.equal(result.categoryCounts.Hardware, 1);
+});
+
+test("uses null for resolution averages when tickets have no valid resolution timestamps", () => {
+  const result = summarizeEmployeeTickets([
+    {
+      recordType: "TICKET", title: "Open", description: "Open issue",
+      createdAt: "2026-01-10T10:00:00.000Z", status: "Open", priority: "Low"
+    }
+  ]);
+  assert.equal(result.averageResolutionMs, null);
+  assert.equal(result.fastestResolutionMs, null);
+  assert.equal(result.longestResolutionMs, null);
+  assert.equal(result.resolutionSampleSize, 0);
+});
