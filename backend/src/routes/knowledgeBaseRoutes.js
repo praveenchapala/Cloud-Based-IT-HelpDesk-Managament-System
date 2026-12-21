@@ -12,7 +12,7 @@ export function createKnowledgeBaseRouter({ authenticateToken }) {
   const handleError = (error, res, next) => {
     if (error.code === "KNOWLEDGE_VALIDATION_ERROR") return res.status(400).json({ success: false, message: error.message });
     if (error.code === "KNOWLEDGE_NOT_FOUND") return res.status(404).json({ success: false, message: error.message });
-    if (error.name === "ConditionalCheckFailedException") return res.status(409).json({ success: false, message: "This article changed. Refresh and try again." });
+    if (error.name === "ConditionalCheckFailedException") return res.status(409).json({ success: false, message: "Feedback was already submitted or the article is no longer available." });
     return next(error);
   };
 
@@ -65,7 +65,7 @@ export function createKnowledgeBaseRouter({ authenticateToken }) {
 
   router.post("/articles/:articleId/feedback", async (req, res, next) => {
     try {
-      const article = await rateKnowledgeArticle(req.params.articleId, req.body?.helpful);
+      const article = await rateKnowledgeArticle(req.params.articleId, req.body?.helpful, req.user.id);
       return res.json({ success: true, helpfulCount: article.helpfulCount || 0, notHelpfulCount: article.notHelpfulCount || 0 });
     } catch (error) { return handleError(error, res, next); }
   });
