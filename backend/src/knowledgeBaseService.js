@@ -81,9 +81,9 @@ export async function removeKnowledgeArticle(articleId) {
   await deleteArticleRecord(article);
 }
 
-export async function rateKnowledgeArticle(articleId, helpful) {
+export async function rateKnowledgeArticle(articleId, helpful, userId) {
   if (typeof helpful !== "boolean") throw fail("Feedback must be helpful=true or helpful=false.");
   const article = await getArticleById(articleId);
   if (!article || article.status !== "PUBLISHED") throw fail("Knowledge article not found.", "KNOWLEDGE_NOT_FOUND");
-  return submitArticleFeedback(article, helpful);
+  return submitArticleFeedback(article, helpful, userId);
 }
