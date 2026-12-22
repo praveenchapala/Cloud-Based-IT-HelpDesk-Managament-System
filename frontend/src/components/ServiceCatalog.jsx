@@ -50,13 +50,7 @@ export default function ServiceCatalog({ role, user }) {
     } catch (err) { setError(errorMessage(err)); }
     finally { setLoading(false); }
   }, [isEmployee, filter]);
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void load();
-    });
-    return () => { cancelled = true; };
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const filteredCatalog = useMemo(() => catalog.filter(item =>
     (!search || [item.name,item.description,item.category].join(" ").toLowerCase().includes(search.toLowerCase()))

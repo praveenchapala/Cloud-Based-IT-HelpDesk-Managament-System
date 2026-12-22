@@ -12,7 +12,6 @@ import EngineerAppointments from "./components/EngineerAppointments";
 import EmployeeAppointments from "./components/EmployeeAppointments";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import EmployeeAnalytics from "./components/EmployeeAnalytics";
-import EmployeeFeedback from "./components/EmployeeFeedback";
 import KnowledgeBase from "./components/KnowledgeBase";
 import ServiceCatalog from "./components/ServiceCatalog";
 import UserManagement from "./components/UserManagement";
@@ -35,7 +34,6 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
-  MessageSquareHeart,
   Plus,
   RefreshCw,
   Search,
@@ -795,13 +793,6 @@ function App() {
             </button>
           )}
 
-          {(user?.role === "EMPLOYEE" || isAdmin) && (
-            <button className={`nav-link ${activePage === "Feedback" ? "active" : ""}`} onClick={() => navigate("Feedback")}>
-              <MessageSquareHeart size={19} />
-              <span>{isAdmin ? "Feedback management" : "My feedback"}</span>
-            </button>
-          )}
-
           <button
             className={`nav-link ${activePage === "Tickets" ? "active" : ""}`}
             onClick={() => navigate("Tickets")}
@@ -1118,7 +1109,6 @@ function App() {
 
           {activePage === "Analytics" && isAdmin && <AnalyticsDashboard />}
           {activePage === "My Analytics" && user?.role === "EMPLOYEE" && <EmployeeAnalytics />}
-          {activePage === "Feedback" && (user?.role === "EMPLOYEE" || isAdmin) && <EmployeeFeedback role={user?.role} />}
 
           {activePage === "Tickets" && (
             <TicketsPage

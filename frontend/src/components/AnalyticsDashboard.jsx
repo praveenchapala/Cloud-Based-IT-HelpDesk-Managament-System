@@ -93,13 +93,7 @@ export default function AnalyticsDashboard() {
     }
   }, [filters]);
 
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void load();
-    });
-    return () => { cancelled = true; };
-  }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   const data = report?.tickets;
   const statuses = data ? Object.entries(data.statusCounts || {}).map(([name, count]) => ({ name, count })) : [];

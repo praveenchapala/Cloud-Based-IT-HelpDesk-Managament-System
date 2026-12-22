@@ -52,11 +52,7 @@ function TechnicianManagement({ role, user }) {
   }, [isAdmin]);
 
   useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void loadData();
-    });
-    return () => { cancelled = true; };
+    void loadData();
   }, [loadData]);
 
   function updateDraft(userId, field, value) {
