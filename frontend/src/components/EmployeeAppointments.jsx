@@ -68,13 +68,7 @@ export default function EmployeeAppointments() {
     }
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void loadAppointments();
-    });
-    return () => { cancelled = true; };
-  }, [loadAppointments]);
+  useEffect(() => { void loadAppointments(); }, [loadAppointments]);
 
   function refreshAppointments() {
     setAppointmentsLoading(true);

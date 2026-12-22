@@ -90,11 +90,7 @@ export default function EngineerAppointments() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) void loadAppointments();
-    });
-    return () => { cancelled = true; };
+    void loadAppointments();
   }, [loadAppointments]);
 
   function refreshAppointments() {
