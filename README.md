@@ -1,139 +1,155 @@
 # ResolveIT – Cloud-Based IT Help Desk Management System
 
-\<p align="center">
-&#x20; \<img src="[https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=25&pause=1000&color=4F7DF3&center=true&vCenter=true&width=750&lines=Welcome+to+ResolveIT;Smart+IT+Service+Desk+Platform;Report.+Track.+Manage.+Resolve](https://readme-typing-svg.demolab.com?font=Fira+Code\&weight=600\&size=25\&pause=1000\&color=4F7DF3\&center=true\&vCenter=true\&width=750\&lines=Welcome+to+ResolveIT;Smart+IT+Service+Desk+Platform;Report.+Track.+Manage.+Resolve)." alt="ResolveIT Banner" />
-\</p>
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=25&pause=1000&color=4F7DF3&center=true&vCenter=true&width=750&lines=Welcome+to+ResolveIT;Smart+IT+Service+Desk+Platform;Report.+Track.+Manage.+Resolve." alt="ResolveIT Banner" />
+</p>
 
-\<p align="center">
-&#x20; \*\*A centralized cloud-based IT service management platform that simplifies support operations, automates workflows, and improves the employee support experience.\*\*
-\</p>
+<p align="center">
+  <strong>A centralized cloud-based IT service management platform designed to simplify support operations, automate workflows, and improve the employee support experience.</strong>
+</p>
 
-\<p align="center">
-&#x20; \<a href="[https://resolveit-cloud-platform.vercel.app](https://resolveit-cloud-platform.vercel.app)">
-&#x20;   \<img src="[https://img.shields.io/badge/Live%20Application-Visit%20ResolveIT-4F7DF3?style=for-the-badge&logo=vercel&logoColor=white](https://img.shields.io/badge/Live%20Application-Visit%20ResolveIT-4F7DF3?style=for-the-badge\&logo=vercel\&logoColor=white)" alt="Live Application" />
-&#x20; \</a>
-&#x20; \<a href="[https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System](https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System)">
-&#x20;   \<img src="[https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge\&logo=github)" alt="GitHub Repository" />
-&#x20; \</a>
-\</p>
+<p align="center">
+  <a href="https://resolveit-cloud-platform.vercel.app">
+    <img src="https://img.shields.io/badge/Live%20Application-Visit%20ResolveIT-4F7DF3?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Application" />
+  </a>
+  <a href="https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System">
+    <img src="https://img.shields.io/badge/GitHub-Source%20Code-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Repository" />
+  </a>
+</p>
 
-\<p align="center">
-&#x20; \<img src="[https://img.shields.io/badge/Frontend-React-61DAFB?style=flat&logo=react&logoColor=black](https://img.shields.io/badge/Frontend-React-61DAFB?style=flat\&logo=react\&logoColor=black)" />
-&#x20; \<img src="[https://img.shields.io/badge/Backend-Node.js-339933?style=flat&logo=nodedotjs&logoColor=white](https://img.shields.io/badge/Backend-Node.js-339933?style=flat\&logo=nodedotjs\&logoColor=white)" />
-&#x20; \<img src="[https://img.shields.io/badge/API-Express-000000?style=flat&logo=express](https://img.shields.io/badge/API-Express-000000?style=flat\&logo=express)" />
-&#x20; \<img src="[https://img.shields.io/badge/Database-AWS%20DynamoDB-4053D6?style=flat&logo=amazondynamodb](https://img.shields.io/badge/Database-AWS%20DynamoDB-4053D6?style=flat\&logo=amazondynamodb)" />
-&#x20; \<img src="[https://img.shields.io/badge/Authentication-JWT-000000?style=flat&logo=jsonwebtokens](https://img.shields.io/badge/Authentication-JWT-000000?style=flat\&logo=jsonwebtokens)" />
-&#x20; \<img src="[https://img.shields.io/badge/Deployment-Vercel-000000?style=flat&logo=vercel](https://img.shields.io/badge/Deployment-Vercel-000000?style=flat\&logo=vercel)" />
-&#x20; \<img src="[https://img.shields.io/badge/Backend%20Hosting-Render-46E3B7?style=flat&logo=render](https://img.shields.io/badge/Backend%20Hosting-Render-46E3B7?style=flat\&logo=render)" />
-\</p>
-
----
-
-## Table of Contents
-
-- [Project Overview](#-project-overview)
-- [Problem Statement](#-problem-statement)
-- [Platform Highlights](#-platform-highlights)
-- [User Roles](#-user-roles)
-- [Core Features](#-core-features)
-- [System Architecture](#-system-architecture)
-- [Application Workflows](#-application-workflows)
-- [Database Design](#-database-design)
-- [Security and Access Control](#-security-and-access-control)
-- [Technology Stack](#-technology-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Environment Configuration](#-environment-configuration)
-- [Testing and Quality](#-testing-and-quality)
-- [Deployment](#-deployment)
-- [Future Enhancements](#-future-enhancements)
-- [Learning Outcomes](#-learning-outcomes)
-- [Author](#-author)
+<p align="center">
+  <img src="https://img.shields.io/badge/Frontend-React-61DAFB?style=flat&logo=react&logoColor=black" alt="React" />
+  <img src="https://img.shields.io/badge/Backend-Node.js-339933?style=flat&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/API-Express-000000?style=flat&logo=express" alt="Express" />
+  <img src="https://img.shields.io/badge/Database-AWS%20DynamoDB-4053D6?style=flat&logo=amazondynamodb" alt="AWS DynamoDB" />
+  <img src="https://img.shields.io/badge/Authentication-JWT-000000?style=flat&logo=jsonwebtokens" alt="JWT" />
+  <img src="https://img.shields.io/badge/Frontend%20Hosting-Vercel-000000?style=flat&logo=vercel" alt="Vercel" />
+  <img src="https://img.shields.io/badge/Backend%20Hosting-Render-46E3B7?style=flat&logo=render" alt="Render" />
+</p>
 
 ---
 
-## Project Overview
+## 📑 Table of Contents
 
-**ResolveIT** is a full-stack, cloud-based IT Help Desk Management System designed to centralize IT support operations within an organization.
-
-Employees can report technical problems, monitor ticket progress, schedule IT assistance, explore available services, and interact with an AI-powered support assistant.
-
-Support engineers can manage assigned tickets, monitor service-level commitments, coordinate appointments, and track incident resolution.
-
-Administrators can manage users, monitor support operations, analyze performance, manage service workflows, and coordinate organizational IT support activities.
-
-The platform combines modern frontend development, REST API architecture, cloud database integration, authentication, automation, and operational analytics.
-
-## Problem Statement
-
-Traditional IT support processes frequently face challenges such as:
-
-- Support requests distributed across emails and communication channels.
-- Limited visibility into ticket progress.
-- Manual assignment of technical issues.
-- Difficulty monitoring service-level agreements.
-- Lack of centralized employee support history.
-- Inefficient coordination between employees and support engineers.
-- Limited reporting and operational insights.
-
-ResolveIT addresses these challenges through a centralized service desk that provides structured ticket management, role-based workflows, automated notifications, analytics, and support coordination.
+1. [Project Overview](#-project-overview)
+2. [Problem Statement](#-problem-statement)
+3. [Project Objectives](#-project-objectives)
+4. [Platform Highlights](#-platform-highlights)
+5. [User Roles](#-user-roles)
+6. [Features and Functionalities](#-features-and-functionalities)
+7. [System Architecture](#-system-architecture)
+8. [Application Workflows](#-application-workflows)
+9. [Database Architecture](#-database-architecture)
+10. [Security and Access Control](#-security-and-access-control)
+11. [Technology Stack](#-technology-stack)
+12. [Project Structure](#-project-structure)
+13. [Getting Started](#-getting-started)
+14. [Environment Variables](#-environment-variables)
+15. [API Overview](#-api-overview)
+16. [Testing and Quality Assurance](#-testing-and-quality-assurance)
+17. [Deployment](#-deployment)
+18. [Future Enhancements](#-future-enhancements)
+19. [What I Learned](#-what-i-learned)
+20. [Author](#-author)
 
 ---
 
-## Platform Highlights
+## 🚀 Project Overview
 
-| Capability              | Description                                           |
-| ----------------------- | ----------------------------------------------------- |
-| Ticket Management       | Centralized issue reporting, assignment, and tracking |
-| Authentication          | JWT-based authentication and protected routes         |
-| User Lifecycle          | Employee and support account administration           |
-| Appointment Booking     | Schedule remote and in-person IT assistance           |
-| SLA Management          | Monitor deadlines and escalation requirements         |
-| Incident Command Center | Centralized incident monitoring and coordination      |
-| ResolveBot              | AI-powered IT support assistance                      |
-| Personal Analytics      | Employee-focused ticket and account statistics        |
-| Feedback Management     | Collect and manage employee feedback                  |
-| Service Catalog         | Browse available IT services                          |
-| Knowledge Base          | Self-service support information                      |
-| Notifications           | Track important ticket and support activities         |
-| Theme Management        | Dark and light mode                                   |
-| Responsive Loaders      | Context-specific loading and transition feedback      |
+**ResolveIT** is a full-stack, cloud-based IT Help Desk Management System developed to centralize and streamline organizational IT support operations.
+
+Traditional IT support processes often depend on emails, manual issue tracking, disconnected communication channels, and time-consuming coordination between employees and IT teams.
+
+ResolveIT addresses these challenges by providing a centralized platform where employees can report technical issues, monitor ticket progress, schedule IT assistance, and access self-service support resources.
+
+The application provides dedicated experiences for three primary user roles:
+
+- **Employees:** Submit tickets, track issues, book appointments, and access support resources.
+- **Support Engineers:** Manage assigned tickets, coordinate appointments, and resolve technical incidents.
+- **Administrators:** Manage users, monitor operations, coordinate incidents, and analyze service desk performance.
+
+Built using React, Node.js, Express, and AWS services, ResolveIT brings together full-stack development, cloud integration, authentication, database management, analytics, and workflow automation.
+
+## 🎯 Problem Statement
+
+Traditional IT support processes face several operational challenges:
+
+- Support requests are scattered across emails and communication channels.
+- Employees have limited visibility into issue resolution progress.
+- Manual ticket assignment creates unnecessary delays.
+- SLA deadlines and escalations are difficult to monitor.
+- Employee support history is not always centralized.
+- Administrators lack consolidated operational insights.
+- Common technical questions repeatedly consume support-engineer time.
+
+ResolveIT aims to solve these challenges through centralized ticket management, role-based workflows, appointment scheduling, automated notifications, AI-assisted support, and operational analytics.
+
+## 🎯 Project Objectives
+
+- Centralize IT support requests and incident management.
+- Improve communication between employees and support engineers.
+- Provide secure role-based access to application functionality.
+- Simplify IT support appointment scheduling.
+- Improve visibility into ticket status and SLA performance.
+- Maintain user account lifecycle records.
+- Provide employee-focused support analytics.
+- Collect feedback to improve IT service quality.
+- Support self-service troubleshooting through ResolveBot and the Knowledge Base.
 
 ---
 
-## User Roles
+## ⭐ Platform Highlights
 
-ResolveIT supports different application experiences based on user responsibilities.
+| Module | Description |
+|---|---|
+| Authentication | JWT-based authentication and protected routes |
+| Ticket Management | Create, assign, update, and track support tickets |
+| User Lifecycle Management | Manage employee and support accounts |
+| Appointment Booking | Schedule remote and in-person IT assistance |
+| SLA Tracking | Monitor service deadlines and escalations |
+| Incident Command Center | Centralized incident monitoring |
+| ResolveBot | AI-assisted IT support |
+| Personal Analytics | Employee-focused support statistics |
+| Employee Feedback | Collect and manage support feedback |
+| Service Catalog | Browse available IT services |
+| Knowledge Base | Self-service troubleshooting resources |
+| Notifications | Track important support activities |
+| Theme Management | Dark and light themes |
+| Responsive Loaders | Context-specific loading experiences |
+
+---
+
+## 👥 User Roles
 
 ### 1. Employee
 
 Employees can:
 
-- Register and securely log in.
+- Register and log in securely.
 - Create and submit IT support tickets.
-- View their submitted tickets.
+- View submitted tickets.
 - Track ticket status and progress.
-- View ticket history and updates.
+- Review ticket history and updates.
 - Receive notifications.
-- Book IT support appointments.
-- Explore the service catalog.
-- Access knowledge base resources.
+- Book remote or in-person IT appointments.
+- Explore the IT Service Catalog.
+- Access Knowledge Base resources.
 - Interact with ResolveBot.
 - View personal support analytics.
-- Submit feedback on support experiences.
+- Submit feedback about support experiences.
 
 ### 2. Support Engineer
 
 Support engineers can:
 
 - View assigned support tickets.
-- Manage ticket status and progress.
-- Work on incident resolution.
-- Review ticket information and activity.
-- Manage support appointments.
+- Review reported technical issues.
+- Update ticket status and progress.
+- Investigate and resolve incidents.
+- Manage assigned support appointments.
 - Monitor SLA commitments.
 - Receive relevant notifications.
-- Coordinate with employees and administrators.
+- Coordinate support activities.
 
 ### 3. Administrator
 
@@ -141,145 +157,132 @@ Administrators can:
 
 - Manage employee and support accounts.
 - Activate and deactivate user accounts.
-- Review user lifecycle history.
-- Monitor tickets and support operations.
-- Manage technician assignments.
-- Monitor incidents and SLA performance.
-- Review feedback and improvement actions.
-- Analyze service desk performance.
-- Manage support workflows and organizational resources.
+- Review user lifecycle audit history.
+- Monitor organizational ticket activity.
+- Manage support assignments.
+- Monitor SLA performance.
+- Coordinate incidents.
+- Review employee feedback.
+- Create and track improvement actions.
+- Monitor operational analytics.
 
 ---
 
-## Core Features
+## 🛠 Features and Functionalities
 
 ### 1. Authentication and Authorization
 
-Secure application access is provided through JWT-based authentication.
+ResolveIT provides secure application access through JWT-based authentication.
 
-Capabilities include:
+**Features:**
 
 - User registration and login.
-- Password-based authentication.
 - JWT token generation and verification.
 - Protected frontend routes.
 - Backend authentication middleware.
-- Role-based access control.
-- Session invalidation through account lifecycle controls.
+- Role-based authorization.
+- Restricted administrative operations.
+- Session invalidation after account lifecycle changes.
 
-Public registration creates employee accounts. Administrative privileges are protected from unauthorized registration or role escalation.
+Public registration is designed to create employee accounts. Administrative privileges must not be granted through public registration.
 
 ### 2. IT Ticket Management
 
-The ticket management module is the central component of ResolveIT.
+The ticket management module is the core of ResolveIT.
 
-**Employee capabilities**
+**Employee functionality:**
 
-- Submit technical support requests.
+- Create technical support requests.
 - Provide issue descriptions and relevant information.
 - View submitted tickets.
-- Monitor ticket progress.
-- Review ticket activity and updates.
+- Track ticket progress.
+- Review updates and resolution information.
 
-**Support capabilities**
+**Support engineer functionality:**
 
 - Access assigned tickets.
+- Investigate technical issues.
 - Update ticket status.
-- Manage issue resolution.
-- Coordinate ticket assignments and progress.
+- Manage resolution progress.
 
-**Administrative capabilities**
+**Administrator functionality:**
 
 - Monitor organizational ticket activity.
 - Review support workloads.
-- Coordinate support assignments.
+- Coordinate assignments.
 - Track operational performance.
-
-Typical ticket lifecycle:
-
-```mermaid
-flowchart TD
-    A["Employee creates ticket"] --> B["Ticket submitted"]
-    B --> C["Ticket assignment"]
-    C --> D["Support engineer reviews"]
-    D --> E["Issue investigation"]
-    E --> F{"Resolved?"}
-    F -->|No| E
-    F -->|Yes| G["Resolution submitted"]
-    G --> H["Ticket closed"]
-    H --> I["Employee feedback"]
-```
 
 ### 3. User Lifecycle Management
 
-Administrators can manage the lifecycle of employee and support accounts.
+Administrators can manage employee and support account lifecycles.
 
-Features include:
+**Features:**
 
-- Search and filter user accounts.
+- View all user accounts.
+- Search and filter by role or status.
 - View individual account details.
-- Activate and deactivate accounts.
-- Require a reason for status changes.
+- Activate or deactivate accounts.
+- Require a reason for account status changes.
 - Review account lifecycle audit history.
 - Invalidate existing sessions after account status changes.
 
-**Administrative API endpoints**
+**Administrative API endpoints:**
 
-| Method | Endpoint                           | Purpose                           |
-| ------ | ---------------------------------- | --------------------------------- |
-| GET    | `/api/admin/users`                 | List user accounts                |
-| GET    | `/api/admin/users/:userId`         | Retrieve account details          |
-| PATCH  | `/api/admin/users/:userId/status`  | Activate or deactivate an account |
-| GET    | `/api/admin/users/:userId/history` | Retrieve lifecycle history        |
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/admin/users` | List user accounts |
+| GET | `/api/admin/users/:userId` | Retrieve account details |
+| PATCH | `/api/admin/users/:userId/status` | Activate or deactivate an account |
+| GET | `/api/admin/users/:userId/history` | Retrieve lifecycle history |
 
-**Important safeguards**
+**Account safeguards:**
 
 - Administrators cannot change their own account status.
 - The last active administrator cannot be deactivated.
 - Support engineers cannot be deactivated while open tickets or upcoming appointments remain assigned.
-- Account lifecycle changes are recorded as separate `USER_AUDIT` records.
-- Session versions are incremented to invalidate existing sessions.
+- Lifecycle changes are recorded as separate `USER_AUDIT` records.
+- Account session versions are incremented to invalidate existing sessions.
 
 ### 4. IT Support Appointment Booking
 
-Employees can schedule IT assistance without relying on informal communication.
+Employees can schedule IT assistance through a structured appointment workflow.
 
-Features include:
+**Features:**
 
-- Request remote or in-person assistance.
-- Select available appointment slots.
+- Request remote or in-person IT support.
+- Schedule support appointments.
 - Automatic appointment confirmation.
 - Automatic support engineer assignment.
 - Default appointment duration of 30 minutes.
-- Appointment management for employees and engineers.
+- Appointment visibility for employees and engineers.
 
-The appointment workflow improves coordination between employees and support personnel.
+This module improves coordination between employees and support personnel.
 
 ### 5. SLA Tracking and Escalation Management
 
-The SLA module helps monitor support commitments and ticket response expectations.
+The SLA module helps monitor support commitments and ticket resolution expectations.
 
-Key capabilities include:
+**Capabilities:**
 
 - Monitor ticket SLA deadlines.
-- Track support progress against expected timelines.
-- Identify tickets approaching SLA deadlines.
+- Track ticket progress against expected timelines.
+- Identify tickets approaching deadlines.
 - Highlight overdue tickets.
 - Support escalation workflows.
 - Provide administrators with SLA visibility.
 
-The objective is to improve accountability and reduce delays in resolving IT incidents.
+The objective is to improve support accountability and reduce delays.
 
 ### 6. Incident Command Center
 
-The Incident Command Center provides administrators with a centralized view of IT incidents and operational support activity.
+The Incident Command Center provides administrators with a centralized operational view of IT incidents.
 
-Its intended capabilities include:
+**Capabilities include:**
 
 - Incident monitoring.
 - Incident status visibility.
-- Prioritization and coordination.
-- Support activity tracking.
+- Incident prioritization.
+- Support coordination.
 - Incident response oversight.
 - Centralized operational awareness.
 
@@ -287,23 +290,21 @@ Its intended capabilities include:
 
 ResolveBot provides an AI-assisted interface for employee IT support.
 
-Capabilities include:
+**Capabilities:**
 
-- Interactive employee support conversations.
+- Interactive support conversations.
 - Assistance with common IT-related questions.
 - Guided troubleshooting.
 - Support information and suggestions.
-- Typing and thinking indicators during responses.
+- Typing and thinking indicators while responses are generated.
 
-The AI integration is designed to improve access to support information and reduce repetitive support queries.
+ResolveBot aims to improve access to support information and reduce repetitive support queries.
 
 ### 8. Personal Analytics
 
 The Personal Analytics module focuses on individual employee support activity.
 
-Employees can use their analytics dashboard to understand their support history and activity.
-
-Potential dashboard metrics include:
+**Dashboard insights include:**
 
 - Total tickets submitted.
 - Open and resolved tickets.
@@ -311,13 +312,13 @@ Potential dashboard metrics include:
 - Historical support activity.
 - Personal support trends.
 
-These insights help employees understand their IT support usage.
+This module helps employees understand their support usage and ticket history.
 
 ### 9. Employee Feedback Experience
 
 The feedback module enables employees to share their experiences after receiving IT support.
 
-**Ticket feedback**
+**Ticket feedback:**
 
 Employees can provide:
 
@@ -329,15 +330,15 @@ Employees can provide:
 
 Ratings use a 1–5 scale.
 
-**General feedback**
+**General feedback:**
 
-Employees can submit suggestions, comments, and service improvement feedback. Anonymous submissions are supported.
+Employees can submit suggestions and service improvement feedback. Anonymous submissions are supported.
 
-**Feedback follow-up**
+**Feedback follow-up:**
 
 Employees can review feedback status and respond when an improvement action requires confirmation.
 
-**Administrator feedback dashboard**
+**Administrator feedback dashboard:**
 
 Administrators can:
 
@@ -355,9 +356,7 @@ Improvement action statuses include:
 - `UNDER_REVIEW`
 - `COMPLETED`
 
-The feedback analysis uses deterministic keyword-based classification and should not be interpreted as an LLM-based sentiment model.
-
-> **Implementation status:** Employee Feedback Experience is being restored through PR #22. Confirm that the PR is merged and validated before presenting this feature as available in the production application.
+Feedback classification uses deterministic keyword-based analysis rather than claiming an LLM-based sentiment model.
 
 ### 10. Service Catalog
 
@@ -399,20 +398,20 @@ ResolveIT includes a theme management experience with:
 
 The application uses different loading experiences depending on the operation.
 
-| Loader               | Purpose                     |
-| -------------------- | --------------------------- |
-| App Loader           | Initial application loading |
-| Ticket Loader        | Dashboard API requests      |
-| Ticket Skeleton      | Ticket list loading         |
-| Ticket Submit Loader | Ticket creation             |
-| Status Transition    | Ticket status updates       |
-| ResolveBot Typing    | AI response generation      |
+| Loader | Purpose |
+|---|---|
+| App Loader | Initial application loading |
+| Ticket Loader | Dashboard API requests |
+| Ticket Skeleton | Ticket list loading |
+| Ticket Submit Loader | Ticket creation |
+| Status Transition | Ticket status updates |
+| ResolveBot Typing | AI response generation |
 
 The loading system also considers responsive layouts and reduced-motion accessibility preferences.
 
 ---
 
-## System Architecture
+## 🏗 System Architecture
 
 ResolveIT follows a frontend–backend architecture with cloud-hosted application services and database integration.
 
@@ -422,13 +421,13 @@ ResolveIT follows a frontend–backend architecture with cloud-hosted applicatio
 flowchart TB
     U["Employees / Support Engineers / Administrators"]
 
-    subgraph Frontend["Frontend – Vercel"]
+    subgraph Frontend["Frontend - Vercel"]
         R["React Application"]
         UI["Role-Based Dashboards"]
         API["Axios / REST API Client"]
     end
 
-    subgraph Backend["Backend – Render"]
+    subgraph Backend["Backend - Render"]
         E["Node.js + Express"]
         AUTH["JWT Authentication"]
         RBAC["Authorization Middleware"]
@@ -437,7 +436,7 @@ flowchart TB
 
     subgraph Storage["Data Layer"]
         DDB[("AWS DynamoDB")]
-        SQL[("SQLite – Where configured")]
+        SQL[("SQLite - Where Configured")]
     end
 
     AI["AI Provider / ResolveBot Integration"]
@@ -454,7 +453,7 @@ flowchart TB
     MOD --> AI
 ```
 
-*The diagram represents the logical architecture. Actual storage usage depends on the active backend configuration and migrated modules.*
+*This diagram represents the logical architecture. Actual database usage depends on the active backend configuration and migrated modules.*
 
 ### Application Request Flow
 
@@ -470,13 +469,14 @@ flowchart TB
 
 ---
 
-## Application Workflows
+## 🔄 Application Workflows
 
 ### Employee Workflow
 
 ```mermaid
 flowchart TD
     A["Employee Login"] --> B["Employee Dashboard"]
+
     B --> C["Create Support Ticket"]
     B --> D["Book IT Appointment"]
     B --> E["Explore Service Catalog"]
@@ -493,8 +493,10 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Engineer Login"] --> B["Engineer Dashboard"]
+
     B --> C["View Assigned Tickets"]
     B --> D["Manage Appointments"]
+
     C --> E["Investigate Issue"]
     E --> F["Update Ticket Status"]
     F --> G["Resolve Ticket"]
@@ -506,6 +508,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Administrator Login"] --> B["Admin Dashboard"]
+
     B --> C["User Management"]
     B --> D["Ticket Monitoring"]
     B --> E["SLA Monitoring"]
@@ -519,38 +522,38 @@ flowchart TD
 
 ---
 
-## Database Design
+## 🗄 Database Architecture
 
 ResolveIT uses cloud database integration to support application data management.
 
 ### AWS DynamoDB
 
-DynamoDB provides NoSQL storage for application records.
+Amazon DynamoDB provides NoSQL database storage for application records.
 
 The project has used DynamoDB for ticket storage and has included migration work for user and notification data.
 
-The project also uses a numeric identifier convention for relevant records.
+The backend also uses numeric identifiers for relevant records.
 
 Examples of logical record types include:
 
-| Record type   | Purpose                              |
-| ------------- | ------------------------------------ |
-| Tickets       | IT support request information       |
-| Users         | Employee and support account records |
-| Notifications | User-related notification records    |
-| USER_AUDIT    | Account lifecycle history            |
-| Feedback      | Employee feedback records            |
-| Appointments  | IT support scheduling records        |
+| Record Type | Purpose |
+|---|---|
+| Tickets | IT support request information |
+| Users | Employee and support account records |
+| Notifications | User-related notification records |
+| USER_AUDIT | Account lifecycle history |
+| Feedback | Employee feedback records |
+| Appointments | IT support scheduling records |
 
-*The exact table names, partition keys, and record structures must match the deployed DynamoDB configuration.*
+The exact table names, partition keys, and record structures must match the deployed DynamoDB configuration.
 
 ### SQLite
 
 SQLite has also been used in the backend for local or configured application persistence, including user and notification data in earlier project versions.
 
-The active deployment's database configuration should be checked before assuming every record type is stored in DynamoDB.
+The active deployment configuration should be checked before assuming that every record type is stored in DynamoDB.
 
-### Data Relationship Overview
+### Logical Data Relationship
 
 ```mermaid
 erDiagram
@@ -564,18 +567,18 @@ erDiagram
     APPOINTMENT }o--o| USER : assigned_engineer
 ```
 
-*This diagram describes logical relationships, not enforced relational foreign keys in DynamoDB.*
+*This diagram describes logical relationships and does not imply that DynamoDB enforces relational foreign keys.*
 
 ---
 
-## Security and Access Control
+## 🔐 Security and Access Control
 
 Security is an important part of ResolveIT's application architecture.
 
-Implemented security mechanisms and safeguards include:
+Security mechanisms and safeguards include:
 
 - JWT-based authentication.
-- Protected application routes.
+- Protected frontend routes.
 - Backend authentication middleware.
 - Role-based authorization.
 - Server-side access checks.
@@ -585,36 +588,43 @@ Implemented security mechanisms and safeguards include:
 - Environment-based secret configuration.
 - Protection against unauthorized access to employee records.
 
-Sensitive credentials must never be hardcoded or committed to the repository.
+**Security best practices:**
+
+- Never hardcode secrets or credentials.
+- Never commit `.env` files.
+- Use appropriate AWS IAM permissions.
+- Keep API keys and database credentials on the backend.
+- Validate incoming API requests.
+- Restrict administrative operations to authorized users.
 
 ---
 
-## Technology Stack
+## 💻 Technology Stack
 
-| Category             | Technologies                       |
-| -------------------- | ---------------------------------- |
-| Frontend             | React.js, JavaScript, HTML5, CSS3  |
-| Build Tool           | Vite                               |
-| Styling              | CSS, Tailwind CSS                  |
-| Routing              | React Router                       |
-| API Integration      | Axios, REST APIs                   |
-| Backend              | Node.js                            |
-| Backend Framework    | Express.js                         |
-| Authentication       | JSON Web Tokens                    |
-| Cloud Database       | AWS DynamoDB                       |
-| Local Database       | SQLite                             |
-| Cloud SDK            | AWS SDK for JavaScript             |
-| AI Integration       | ResolveBot AI provider integration |
-| Charts and Analytics | Recharts                           |
-| Icons                | Lucide React                       |
-| Frontend Hosting     | Vercel                             |
-| Backend Hosting      | Render                             |
-| Version Control      | Git and GitHub                     |
-| Testing              | Node.js test runner, c8            |
+| Category | Technologies |
+|---|---|
+| Frontend | React.js, JavaScript, HTML5, CSS3 |
+| Build Tool | Vite |
+| Styling | Tailwind CSS, CSS |
+| Routing | React Router |
+| API Integration | Axios, REST APIs |
+| Backend | Node.js |
+| Backend Framework | Express.js |
+| Authentication | JSON Web Tokens |
+| Cloud Database | AWS DynamoDB |
+| Local Database | SQLite |
+| Cloud SDK | AWS SDK for JavaScript |
+| AI Integration | ResolveBot AI provider integration |
+| Analytics and Charts | Recharts |
+| Icons | Lucide React |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
+| Version Control | Git and GitHub |
+| Testing | Node.js Test Runner, c8 |
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```text
 Cloud-Based-IT-HelpDesk-Managament-System/
@@ -624,24 +634,35 @@ Cloud-Based-IT-HelpDesk-Managament-System/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── loaders/
+│   │   │   │   ├── AppLoader.jsx
+│   │   │   │   ├── ResolveBotTyping.jsx
+│   │   │   │   ├── StatusTransition.jsx
+│   │   │   │   ├── TicketLoader.jsx
+│   │   │   │   ├── TicketSkeleton.jsx
+│   │   │   │   └── TicketSubmitLoader.jsx
 │   │   │   ├── AnalyticsDashboard.jsx
-│   │   │   ├── EmployeeFeedback.jsx
 │   │   │   ├── EmployeeAppointments.jsx
+│   │   │   ├── EmployeeFeedback.jsx
 │   │   │   ├── EngineerAppointments.jsx
 │   │   │   ├── ServiceCatalog.jsx
-│   │   │   ├── UserManagement.jsx
-│   │   │   └── ...
-│   │   ├── pages/
+│   │   │   ├── TechnicianManagement.jsx
+│   │   │   └── UserManagement.jsx
 │   │   ├── services/
 │   │   ├── context/
+│   │   ├── pages/
 │   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
 │   ├── package.json
+│   ├── package-lock.json
 │   └── vite.config.js
 │
 ├── backend/
 │   ├── src/
 │   │   ├── feedback/
+│   │   │   ├── feedbackRepository.js
+│   │   │   ├── feedbackRoutes.js
+│   │   │   └── feedbackService.js
 │   │   ├── routes/
 │   │   ├── middleware/
 │   │   ├── services/
@@ -656,23 +677,27 @@ Cloud-Based-IT-HelpDesk-Managament-System/
 └── .gitignore
 ```
 
-*This is a representative structure. Refer to the actual repository for the complete directory and module organization.*
+*This is a representative project structure. Refer to the actual repository for the complete directory and module organization.*
 
 ---
 
-## Getting Started
+## ⚙ Getting Started
+
+Follow these instructions to run ResolveIT locally.
 
 ### Prerequisites
 
-Install the following tools:
+Install the following:
 
 - Node.js and npm.
 - Git.
 - AWS account.
 - Configured DynamoDB resources and permissions.
-- A code editor such as Visual Studio Code.
+- Visual Studio Code or another code editor.
 
-### 1. Clone the repository
+Use the Node.js version supported by the project's native dependencies and package configuration.
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System.git
@@ -680,7 +705,7 @@ git clone https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-S
 cd Cloud-Based-IT-HelpDesk-Managament-System
 ```
 
-### 2. Configure the backend
+### 2. Configure the Backend
 
 ```bash
 cd backend
@@ -701,13 +726,11 @@ DYNAMODB_TABLE=your_dynamodb_table
 RESOLVEIT_DB_PATH=./data/resolveit.db
 ```
 
-Configure AWS credentials through a supported credentials provider or IAM role.
+Configure AWS credentials using a supported credentials provider or IAM role.
 
-Do not commit the `.env` file.
+### 3. Start the Backend
 
-### 3. Start the backend
-
-Use the development command defined in the backend package configuration:
+Use the development command defined in the backend `package.json`.
 
 ```bash
 npm run dev
@@ -719,7 +742,7 @@ The backend typically runs at:
 http://localhost:5000
 ```
 
-### 4. Configure the frontend
+### 4. Configure the Frontend
 
 Open another terminal:
 
@@ -728,19 +751,19 @@ cd frontend
 npm ci
 ```
 
-Create a `.env` file in the frontend directory:
+Create a `.env` file inside the frontend directory.
 
 ```env
 VITE_API_BASE_URL=http://localhost:5000/api
 ```
 
-### 5. Start the frontend
+### 5. Start the Frontend
 
 ```bash
 npm run dev
 ```
 
-Open:
+Open the local application:
 
 ```text
 http://localhost:5173
@@ -748,30 +771,49 @@ http://localhost:5173
 
 ---
 
-## Environment Configuration
+## 🔑 Environment Variables
 
-| Variable            | Description                                                     |
-| ------------------- | --------------------------------------------------------------- |
-| `PORT`              | Backend server port                                             |
-| `NODE_ENV`          | Application environment                                         |
-| `JWT_SECRET`        | JWT signing secret                                              |
-| `AWS_REGION`        | AWS deployment region                                           |
-| `DYNAMODB_TABLE`    | Configured DynamoDB table                                       |
-| `RESOLVEIT_DB_PATH` | SQLite database location, where configured                      |
-| `VITE_API_BASE_URL` | Frontend backend API URL                                        |
-| `GEMINI_API_KEY`    | Gemini API key, if Gemini is the configured ResolveBot provider |
+| Variable | Description |
+|---|---|
+| `PORT` | Backend server port |
+| `NODE_ENV` | Application environment |
+| `JWT_SECRET` | JWT signing secret |
+| `AWS_REGION` | AWS deployment region |
+| `DYNAMODB_TABLE` | Configured DynamoDB table |
+| `RESOLVEIT_DB_PATH` | SQLite database location, where configured |
+| `VITE_API_BASE_URL` | Frontend backend API URL |
+| `GEMINI_API_KEY` | Gemini API key, if Gemini is the configured ResolveBot provider |
 
-Additional variables may be required depending on the active backend modules and deployment configuration.
+Additional environment variables may be required depending on the active backend modules and deployment configuration.
 
-**Security reminder:** Never expose AWS credentials, JWT secrets, AI provider keys, or other sensitive values in frontend environment variables or GitHub.
+**Important:** Never expose AWS credentials, JWT secrets, AI provider keys, or other sensitive values in frontend environment variables or GitHub.
 
 ---
 
-## Testing and Quality
+## 🔌 API Overview
+
+ResolveIT uses REST APIs for communication between the frontend and backend.
+
+Examples of documented administrative endpoints:
+
+| HTTP Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/users` | Retrieve user accounts |
+| GET | `/api/admin/users/:userId` | Retrieve individual user details |
+| PATCH | `/api/admin/users/:userId/status` | Change account status |
+| GET | `/api/admin/users/:userId/history` | Retrieve account audit history |
+
+Other API modules support ticket management, authentication, appointments, notifications, feedback, and application-specific workflows.
+
+The exact routes and request payloads are defined in the backend source code.
+
+---
+
+## 🧪 Testing and Quality Assurance
 
 ResolveIT includes automated backend tests and frontend quality checks.
 
-### Backend
+### Backend Testing
 
 ```bash
 cd backend
@@ -781,7 +823,9 @@ npm test
 npm audit
 ```
 
-### Frontend
+The backend test suite uses the Node.js test runner and c8 for coverage reporting.
+
+### Frontend Quality Checks
 
 ```bash
 cd frontend
@@ -803,11 +847,11 @@ These checks help verify:
 
 ---
 
-## Deployment
+## ☁ Deployment
 
 ResolveIT uses separate hosting environments for its frontend and backend.
 
-### Frontend – Vercel
+### Frontend Deployment – Vercel
 
 1. Connect the GitHub repository to Vercel.
 2. Set the root directory to `frontend`.
@@ -816,34 +860,34 @@ ResolveIT uses separate hosting environments for its frontend and backend.
 5. Set the output directory to `dist`.
 6. Deploy the application.
 
-### Backend – Render
+### Backend Deployment – Render
 
 1. Connect the GitHub repository to Render.
 2. Set the root directory to `backend`.
-3. Configure backend environment variables.
+3. Configure the backend environment variables.
 4. Configure the required AWS credentials and permissions.
 5. Configure persistent storage if SQLite is used in production.
 6. Deploy the backend service.
 
 ### Live Application Links
 
-| Component         | URL                                                                                                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend          | [https://resolveit-cloud-platform.vercel.app](https://resolveit-cloud-platform.vercel.app)                                                                 |
-| Backend API       | [https://resolveit-backend-knqh.onrender.com/api](https://resolveit-backend-knqh.onrender.com/api)                                                         |
-| GitHub Repository | [https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System](https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System) |
+| Component | URL |
+|---|---|
+| Frontend Application | https://resolveit-cloud-platform.vercel.app |
+| Backend API | https://resolveit-backend-knqh.onrender.com/api |
+| GitHub Repository | https://github.com/praveenchapala/Cloud-Based-IT-HelpDesk-Managament-System |
 
 ---
 
-## Future Enhancements
+## 🚀 Future Enhancements
 
 Potential areas for further development include:
 
 - Real-time ticket updates using WebSockets.
-- Advanced AI-based ticket classification.
+- Advanced AI-based ticket classification and prioritization.
 - More comprehensive reporting and analytics.
 - Automated SLA escalation notifications.
-- Expanded knowledge base and self-service workflows.
+- Expanded Knowledge Base and self-service workflows.
 - Email and messaging integrations.
 - Advanced audit and compliance reporting.
 - Improved accessibility and internationalization.
@@ -851,7 +895,7 @@ Potential areas for further development include:
 
 ---
 
-## What I Learned
+## 📚 What I Learned
 
 Developing ResolveIT provided practical experience in:
 
@@ -862,7 +906,7 @@ Developing ResolveIT provided practical experience in:
 - Managing application data and database migration.
 - Building role-based application workflows.
 - Developing cloud-hosted applications.
-- Implementing appointment and ticket management workflows.
+- Implementing ticket and appointment management.
 - Designing analytics and dashboard interfaces.
 - Integrating AI-assisted support functionality.
 - Implementing automated testing and regression checks.
@@ -871,20 +915,24 @@ Developing ResolveIT provided practical experience in:
 
 ---
 
-## Author
+## 👨‍💻 Author
 
 **Chapala Praveen**
 
 Computer Science and Engineering – AI & ML
 
-\<p align="left">   \<a href="[https://github.com/praveenchapala](https://github.com/praveenchapala)">     \<img src="[https://img.shields.io/badge/GitHub-Praveen%20Chapala-181717?style=for-the-badge&logo=github](https://img.shields.io/badge/GitHub-Praveen%20Chapala-181717?style=for-the-badge\&logo=github)" alt="GitHub Profile" />   \</a> \</p>
+<p align="left">
+  <a href="https://github.com/praveenchapala">
+    <img src="https://img.shields.io/badge/GitHub-Praveen%20Chapala-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Profile" />
+  </a>
+</p>
 
 ---
 
-\<p align="center">
-&#x20; \*\*ResolveIT – Less Disruption. More Resolution.\*\*
-\</p>
+<p align="center">
+  <strong>ResolveIT – Less Disruption. More Resolution.</strong>
+</p>
 
-\<p align="center">
-&#x20; If you find this project useful, consider giving the repository a star!
-\</p>
+<p align="center">
+  If you find this project useful, consider giving the repository a star!
+</p>
