@@ -87,11 +87,11 @@ export async function returnAssetRecord(assetId,actor,notes="") {
   const assignments=await scanType(TYPES.ASSIGNMENT),assignment=assignments.find(a=>a.assignmentId===current.currentAssignment.assignmentId);
   if(!assignment)return null;
   const now=new Date().toISOString();
-  const assignmentUpdated={...assignment,returnedAt:now,returnedBy:actor.id,returnNotes:notes,version:Number(assignment.version||0)+1};
   const rawAsset=(await scanType(TYPES.ASSET)).find(a=>a.assetId===assetId);
+  const assignmentUpdated={...assignment,returnedAt:now,returnedBy:actor.id,returnNotes:notes,version:Number(assignment.version||0)+1};
   const updated={...rawAsset,status:"AVAILABLE",version:Number(current.version||0)+1,updatedAt:now};
   await dynamoDB.send(new TransactWriteCommand({TransactItems:[
-    {Put:{TableName:TABLE_NAME,Item:assignmentUpdated,ConditionExpression:"#recordType = :type AND attribute_not_exists(#returnedAt)",ExpressionAttributeNames:{"#recordType":"recordType","#returnedAt":"returnedAt"},ExpressionAttributeValues:{":type":TYPES.ASSIGNMENT}}},
+    {Put:{TableName:TABLE_NAME,Item:assignmentUpdated,ConditionExpression:"#recordType = :type AND attribute_not_exists(#returnedAt) AND #version = :assignmentVersion",ExpressionAttributeNames:{"#recordType":"recordType","#returnedAt":"returnedAt","#version":"version"},ExpressionAttributeValues:{":type":TYPES.ASSIGNMENT,":assignmentVersion":assignment.version}}},
     {Put:{TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :assigned",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version,":assigned":"ASSIGNED"}}}
   ]}));
   await audit(assetId,"ASSET_RETURNED",actor,{assignmentId:assignment.assignmentId,notes});return getAsset(assetId);
