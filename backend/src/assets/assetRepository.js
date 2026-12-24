@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { ScanCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { ScanCommand, PutCommand, UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
 
 const TYPES = { ASSET:"ASSET", ASSIGNMENT:"ASSET_ASSIGNMENT", MAINTENANCE:"ASSET_MAINTENANCE", AUDIT:"ASSET_AUDIT" };
@@ -63,9 +63,13 @@ export async function assignAssetRecord(assetId,user,actor) {
   if(current.status!=="AVAILABLE"||assignments.some(a=>a.assetId===assetId&&!a.returnedAt)){const e=new Error("Only available, unassigned assets can be assigned.");e.code="ASSET_NOT_AVAILABLE";throw e;}
   if(Number(user.is_active)!==1||!["EMPLOYEE","SUPPORT_ENGINEER","ADMIN"].includes(user.role)){const e=new Error("The selected user is not an active eligible account.");e.code="ASSET_USER_INVALID";throw e;}
   const now=new Date().toISOString(),assignmentId=randomUUID();
-  const assignment=await insert({recordType:TYPES.ASSIGNMENT,assignmentId,assetId,userId:user.userId,userEmail:user.email,userName:user.name,assignedAt:now,assignedBy:actor.id,returnedAt:null,version:1},`asset-assignment:${assignmentId}`);
+  const assignmentItem={recordType:TYPES.ASSIGNMENT,assignmentId,assetId,userId:user.userId,userEmail:user.email,userName:user.name,assignedAt:now,assignedBy:actor.id,returnedAt:null,version:1};
+  const assignmentIdKey=numericId(`asset-assignment:${assignmentId}`);
   const updated={...current,status:"ASSIGNED",version:Number(current.version||0)+1,updatedAt:now};
-  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :available",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version,":available":"AVAILABLE"}}));
+  await dynamoDB.send(new TransactWriteCommand({TransactItems:[
+    {Put:{TableName:TABLE_NAME,Item:{...assignmentItem,id:assignmentIdKey},ConditionExpression:"attribute_not_exists(id)"}},
+    {Put:{TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :available",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version,":available":"AVAILABLE"}}}
+  ]}));
   await audit(assetId,"ASSET_ASSIGNED",actor,{assignmentId,userId:user.userId,userEmail:user.email});
   return {assignment:{assignmentId,userId:user.userId,userName:user.name,userEmail:user.email,assignedAt:now},asset:await getAsset(assetId)};
 }
