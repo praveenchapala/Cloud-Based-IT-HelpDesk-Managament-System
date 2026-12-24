@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { ScanCommand, PutCommand, UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { ScanCommand, PutCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
 
 const TYPES = { ASSET:"ASSET", ASSIGNMENT:"ASSET_ASSIGNMENT", MAINTENANCE:"ASSET_MAINTENANCE", AUDIT:"ASSET_AUDIT" };
@@ -53,7 +53,7 @@ export async function updateAssetRecord(assetId,changes,actor) {
   const allowed=["name","category","manufacturer","model","serialNumber","purchaseDate","warrantyExpiresAt","location","notes"],clean={};
   for(const field of allowed)if(changes[field]!==undefined)clean[field]=typeof changes[field]==="string"?changes[field].trim():changes[field];
   if(clean.category!==undefined&&!["LAPTOP","DESKTOP","MONITOR","PRINTER","NETWORK","MOBILE","PERIPHERAL","OTHER"].includes(clean.category)){const e=new Error("Invalid asset category.");e.code="ASSET_VALIDATION_ERROR";throw e;}
-  for(const field of ["purchaseDate","warrantyExpiresAt"])if(clean[field]!==undefined&&clean[field]!==null&&(typeof clean[field]!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(clean[field]))){const e=new Error(`Invalid ${field}.`);e.code="ASSET_VALIDATION_ERROR";throw e;}
+  for(const field of ["purchaseDate","warrantyExpiresAt"])if(clean[field]!==undefined&&clean[field]!==null&&(typeof clean[field]!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(clean[field]))){const e=new Error(`Invalid ${field}.`);e.code="ASSET_VALIDATION_ERROR";throw e;}
   if(!Object.keys(clean).length){const e=new Error("No editable fields were supplied.");e.code="ASSET_VALIDATION_ERROR";throw e;}
   if(clean.assetTag!==undefined){
     clean.assetTag=String(clean.assetTag).trim().toUpperCase();
@@ -71,7 +71,7 @@ export async function assignAssetRecord(assetId,user,actor) {
   if(current.status!=="AVAILABLE"||assignments.some(a=>a.assetId===assetId&&!a.returnedAt)){const e=new Error("Only available, unassigned assets can be assigned.");e.code="ASSET_NOT_AVAILABLE";throw e;}
   if(Number(user.is_active)!==1||!["EMPLOYEE","SUPPORT_ENGINEER","ADMIN"].includes(user.role)){const e=new Error("The selected user is not an active eligible account.");e.code="ASSET_USER_INVALID";throw e;}
   const now=new Date().toISOString(),assignmentId=randomUUID();
-  const assignmentItem={recordType:TYPES.ASSIGNMENT,assignmentId,assetId,userId:user.userId,userEmail:user.email,userName:user.name,assignedAt:now,assignedBy:actor.id,returnedAt:null,version:1};
+  const assignmentItem={recordType:TYPES.ASSIGNMENT,assignmentId,assetId,userId:user.userId,userEmail:user.email,userName:user.name,assignedAt:now,assignedBy:actor.id,version:1};
   const assignmentIdKey=numericId(`asset-assignment:${assignmentId}`);
   const updated={...current,status:"ASSIGNED",version:Number(current.version||0)+1,updatedAt:now};
   await dynamoDB.send(new TransactWriteCommand({TransactItems:[
