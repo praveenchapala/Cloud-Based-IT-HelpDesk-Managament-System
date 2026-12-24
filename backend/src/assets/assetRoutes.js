@@ -8,6 +8,7 @@ const STAFF=["ADMIN","SUPPORT_ENGINEER"];
 const validText=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;
 const validDate=v=>{if(v===undefined||v===null||v==="")return true;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const parsed=new Date(`${v}T00:00:00.000Z`);return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===v;};
 function handleError(error,res,next){
+ if(error?.name==="TransactionCanceledException")return res.status(409).json({success:false,message:"The asset was changed by another request. Refresh and try again."});
  const mapped={ASSET_TAG_EXISTS:409,ASSET_NOT_AVAILABLE:409,ASSET_NOT_ASSIGNED:409,ASSET_USER_INVALID:400,ASSET_INVALID_STATE:409,ASSET_VALIDATION_ERROR:400};
  if(mapped[error.code])return res.status(mapped[error.code]).json({success:false,message:error.message});
  return next(error);
