@@ -16,6 +16,7 @@ import EmployeeFeedback from "./components/EmployeeFeedback";
 import KnowledgeBase from "./components/KnowledgeBase";
 import ServiceCatalog from "./components/ServiceCatalog";
 import UserManagement from "./components/UserManagement";
+import AssetManagement from "./components/AssetManagement";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
@@ -35,6 +36,7 @@ import {
   LifeBuoy,
   LogOut,
   Menu,
+  Monitor,
   MessageSquareHeart,
   Plus,
   RefreshCw,
@@ -681,7 +683,9 @@ function App() {
             ? "IT Service Request Catalog"
           : activePage === "Incidents"
             ? "Incident Command Center"
-            : activePage === "User Management"
+            : activePage === "Assets"
+            ? user?.role === "EMPLOYEE" ? "My Assets" : "Asset Management"
+          : activePage === "User Management"
               ? "User management"
             : activePage === "Technicians"
               ? "Technician management"
@@ -836,6 +840,16 @@ function App() {
             <ClipboardCheck size={19} />
             <span>Service Catalog</span>
           </button>
+
+          {(isAdmin || isSupportEngineer || user?.role === "EMPLOYEE") && (
+            <button
+              className={`nav-link ${activePage === "Assets" ? "active" : ""}`}
+              onClick={() => navigate("Assets")}
+            >
+              <Monitor size={19} />
+              <span>{user?.role === "EMPLOYEE" ? "My Assets" : "Asset Management"}</span>
+            </button>
+          )}
 
           {(isAdmin || isSupportEngineer) && (
             <button
@@ -1178,6 +1192,10 @@ function App() {
 
           {activePage === "Incidents" && (isAdmin || isSupportEngineer) && (
             <IncidentCommandCenter isAdmin={isAdmin} />
+          )}
+
+          {activePage === "Assets" && (
+            <AssetManagement role={user?.role} user={user} />
           )}
 
           {activePage === "User Management" && isAdmin && (
