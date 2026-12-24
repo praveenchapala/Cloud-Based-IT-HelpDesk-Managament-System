@@ -6,6 +6,7 @@ import { createKnowledgeBaseRouter } from "./routes/knowledgeBaseRoutes.js";
 import { createServiceCatalogRouter } from "./routes/serviceCatalogRoutes.js";
 import { createAnalyticsRouter } from "./analytics/analyticsRoutes.js";
 import { createFeedbackRouter } from "./feedback/feedbackRoutes.js";
+import { createAssetRouter } from "./assets/assetRoutes.js";
 import { evaluateTicketForIncident } from "./incidentCorrelationService.js";
 import { getNextSlaActionAt, runSlaSweep, slaSchedulerConfig } from "./slaSchedulerService.js";
 import express from "express";
@@ -1276,6 +1277,7 @@ app.use("/api/knowledge-base", createKnowledgeBaseRouter({ authenticateToken }))
 app.use("/api/service-catalog", createServiceCatalogRouter({ authenticateToken }));
 app.use("/api/analytics", createAnalyticsRouter({ authenticateToken, authorizeRoles }));
 app.use("/api/feedback", createFeedbackRouter({ authenticateToken, authorizeRoles }));
+app.use("/api/assets", createAssetRouter({ authenticateToken }));
 
 // --------------------------------------------------
 // HEALTH CHECK (PUBLIC)
