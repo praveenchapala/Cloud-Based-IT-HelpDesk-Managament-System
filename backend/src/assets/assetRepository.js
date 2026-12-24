@@ -52,6 +52,8 @@ export async function updateAssetRecord(assetId,changes,actor) {
   if(current.status==="RETIRED"){const e=new Error("Retired assets cannot be edited.");e.code="ASSET_INVALID_STATE";throw e;}
   const allowed=["name","category","manufacturer","model","serialNumber","purchaseDate","warrantyExpiresAt","location","notes"],clean={};
   for(const field of allowed)if(changes[field]!==undefined)clean[field]=typeof changes[field]==="string"?changes[field].trim():changes[field];
+  if(clean.category!==undefined&&!["LAPTOP","DESKTOP","MONITOR","PRINTER","NETWORK","MOBILE","PERIPHERAL","OTHER"].includes(clean.category)){const e=new Error("Invalid asset category.");e.code="ASSET_VALIDATION_ERROR";throw e;}
+  for(const field of ["purchaseDate","warrantyExpiresAt"])if(clean[field]!==undefined&&clean[field]!==null&&(typeof clean[field]!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(clean[field]))){const e=new Error(`Invalid ${field}.`);e.code="ASSET_VALIDATION_ERROR";throw e;}
   if(!Object.keys(clean).length){const e=new Error("No editable fields were supplied.");e.code="ASSET_VALIDATION_ERROR";throw e;}
   if(clean.assetTag!==undefined){
     const duplicate=(await scanType(TYPES.ASSET)).some(a=>a.assetId!==assetId&&String(a.assetTag||"").toUpperCase()===String(clean.assetTag).toUpperCase());
