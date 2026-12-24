@@ -53,8 +53,12 @@ export async function updateAssetRecord(assetId,changes,actor) {
   const allowed=["name","category","manufacturer","model","serialNumber","purchaseDate","warrantyExpiresAt","location","notes"],clean={};
   for(const field of allowed)if(changes[field]!==undefined)clean[field]=typeof changes[field]==="string"?changes[field].trim():changes[field];
   if(!Object.keys(clean).length){const e=new Error("No editable fields were supplied.");e.code="ASSET_VALIDATION_ERROR";throw e;}
+  if(clean.assetTag!==undefined){
+    const duplicate=(await scanType(TYPES.ASSET)).some(a=>a.assetId!==assetId&&String(a.assetTag||"").toUpperCase()===String(clean.assetTag).toUpperCase());
+    if(duplicate){const e=new Error("An asset with this asset tag already exists.");e.code="ASSET_TAG_EXISTS";throw e;}
+  }
   const updated={...current,...clean,version:Number(current.version||0)+1,updatedAt:new Date().toISOString()};
-  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version:current.version}}));
+  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version}}));
   await audit(assetId,"ASSET_UPDATED",actor,{fields:Object.keys(clean)});return getAsset(assetId);
 }
 export async function assignAssetRecord(assetId,user,actor) {
