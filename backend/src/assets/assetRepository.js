@@ -45,7 +45,25 @@ export async function createAssetRecord(input,actor) {
   if(assets.some(a=>String(a.assetTag).toUpperCase()===assetTag)){const e=new Error("An asset with this asset tag already exists.");e.code="ASSET_TAG_EXISTS";throw e;}
   const assetId=randomUUID(),now=new Date().toISOString();
   const item={recordType:TYPES.ASSET,assetId,assetTag,name:input.name.trim(),category:input.category,manufacturer:input.manufacturer.trim(),model:input.model.trim(),serialNumber:input.serialNumber.trim(),purchaseDate:input.purchaseDate||null,warrantyExpiresAt:input.warrantyExpiresAt||null,location:input.location.trim(),notes:input.notes.trim(),status:"AVAILABLE",version:1,createdAt:now,updatedAt:now,createdBy:actor.id};
-  const assetRecordId = numericId("asset:" + assetId);\n  const tagRecordId = numericId("asset-tag:" + assetTag);\n  try {\n    await dynamoDB.send(new TransactWriteCommand({TransactItems:[\n      {Put:{TableName:TABLE_NAME,Item:{...item,id:assetRecordId},ConditionExpression:"attribute_not_exists(id)"}},\n      {Put:{TableName:TABLE_NAME,Item:{id:tagRecordId,recordType:TYPES.TAG,assetTag,assetId,createdAt:now},ConditionExpression:"attribute_not_exists(id)"}}\n    ]}));\n  } catch (error) {\n    if (error.name === "TransactionCanceledException") {\n      const latestAssets = await scanType(TYPES.ASSET);\n      if (latestAssets.some(a => String(a.assetTag || "").toUpperCase() === assetTag)) {\n        const duplicate = new Error("An asset with this asset tag already exists.");\n        duplicate.code = "ASSET_TAG_EXISTS";\n        throw duplicate;\n      }\n    }\n    throw error;\n  }\n  await audit(assetId,"ASSET_CREATED",actor,{assetTag});return publicAsset(item);
+  const assetRecordId = numericId("asset:" + assetId);
+  const tagRecordId = numericId("asset-tag:" + assetTag);
+  try {
+    await dynamoDB.send(new TransactWriteCommand({TransactItems:[
+      {Put:{TableName:TABLE_NAME,Item:{...item,id:assetRecordId},ConditionExpression:"attribute_not_exists(id)"}},
+      {Put:{TableName:TABLE_NAME,Item:{id:tagRecordId,recordType:TYPES.TAG,assetTag,assetId,createdAt:now},ConditionExpression:"attribute_not_exists(id)"}}
+    ]}));
+  } catch (error) {
+    if (error.name === "TransactionCanceledException") {
+      const latestAssets = await scanType(TYPES.ASSET);
+      if (latestAssets.some(a => String(a.assetTag || "").toUpperCase() === assetTag)) {
+        const duplicate = new Error("An asset with this asset tag already exists.");
+        duplicate.code = "ASSET_TAG_EXISTS";
+        throw duplicate;
+      }
+    }
+    throw error;
+  }
+  await audit(assetId,"ASSET_CREATED",actor,{assetTag});return publicAsset(item);
 }
 export async function updateAssetRecord(assetId,changes,actor) {
   const [assets]=await Promise.all([scanType(TYPES.ASSET)]);const current=assets.find(a=>a.assetId===assetId);if(!current)return null;
