@@ -1,8 +1,39 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-const CATEGORIES=["LAPTOP","DESKTOP","MONITOR","PRINTER","NETWORK","MOBILE","PERIPHERAL","OTHER"];
-const STATUSES=["AVAILABLE","ASSIGNED","UNDER_MAINTENANCE","RETIRED"];
-test("asset categories are controlled values",()=>{assert.equal(CATEGORIES.includes("LAPTOP"),true);assert.equal(CATEGORIES.includes("UNKNOWN"),false);});
-test("asset lifecycle statuses are controlled values",()=>{assert.equal(STATUSES.includes("AVAILABLE"),true);assert.equal(STATUSES.includes("RETIRED"),true);assert.equal(STATUSES.includes("DELETED"),false);});
-test("asset tag normalization is case insensitive",()=>{assert.equal(" lap-001 ".trim().toUpperCase(),"LAP-001");});
-test("asset text validation rejects empty and oversized values",()=>{const valid=(v,n)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=n;assert.equal(valid("Laptop",120),true);assert.equal(valid(" ",120),false);assert.equal(valid("x".repeat(41),40),false);});
+import {
+  ASSET_CATEGORIES,
+  MAINTENANCE_TYPES,
+  MAINTENANCE_STATUSES,
+  normalizeAssetTag,
+  isValidText,
+  isValidDate
+} from "../src/assets/assetValidation.js";
+
+test("asset categories and maintenance values reject unsupported options", () => {
+  assert.ok(ASSET_CATEGORIES.includes("LAPTOP"));
+  assert.ok(!ASSET_CATEGORIES.includes("UNKNOWN"));
+  assert.ok(MAINTENANCE_TYPES.includes("REPAIR"));
+  assert.ok(!MAINTENANCE_TYPES.includes("REPLACE"));
+  assert.ok(MAINTENANCE_STATUSES.includes("COMPLETED"));
+  assert.ok(!MAINTENANCE_STATUSES.includes("DONE"));
+});
+
+test("asset tags are trimmed and normalized case-insensitively", () => {
+  assert.equal(normalizeAssetTag(" lap-001 "), "LAP-001");
+  assert.equal(normalizeAssetTag(null), "");
+});
+
+test("text validation rejects empty and oversized values", () => {
+  assert.equal(isValidText("Laptop", 120), true);
+  assert.equal(isValidText("   ", 120), false);
+  assert.equal(isValidText("x".repeat(41), 40), false);
+  assert.equal(isValidText(123, 40), false);
+});
+
+test("date validation accepts valid ISO dates and rejects malformed calendar dates", () => {
+  assert.equal(isValidDate("2026-12-24"), true);
+  assert.equal(isValidDate("2026-02-29"), false);
+  assert.equal(isValidDate("2026-13-01"), false);
+  assert.equal(isValidDate("24-12-2026"), false);
+  assert.equal(isValidDate(""), true);
+});
