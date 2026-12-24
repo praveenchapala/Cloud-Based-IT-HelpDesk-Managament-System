@@ -5,7 +5,7 @@ const CATEGORIES=["LAPTOP","DESKTOP","MONITOR","PRINTER","NETWORK","MOBILE","PER
 const TYPES=["REPAIR","PREVENTIVE","INSPECTION","UPGRADE"];
 const STATUSES=["SCHEDULED","IN_PROGRESS","COMPLETED","CANCELLED"];
 const STAFF=["ADMIN","SUPPORT_ENGINEER"];
-const validText=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;\nconst validDate=v=>v===undefined||v===null||v===""||(typeof v==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00.000Z")));
+const validText=(v,max)=>typeof v==="string"&&v.trim().length>0&&v.trim().length<=max;\nconst validDate=v=>{if(v===undefined||v===null||v==="")return true;if(typeof v!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const parsed=new Date(`${v}T00:00:00.000Z`);return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===v;};
 function handleError(error,res,next){
  const mapped={ASSET_TAG_EXISTS:409,ASSET_NOT_AVAILABLE:409,ASSET_NOT_ASSIGNED:409,ASSET_USER_INVALID:400,ASSET_INVALID_STATE:409,ASSET_VALIDATION_ERROR:400};
  if(mapped[error.code])return res.status(mapped[error.code]).json({success:false,message:error.message});
