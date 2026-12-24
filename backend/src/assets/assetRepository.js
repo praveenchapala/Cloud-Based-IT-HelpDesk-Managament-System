@@ -56,6 +56,8 @@ export async function updateAssetRecord(assetId,changes,actor) {
   for(const field of ["purchaseDate","warrantyExpiresAt"])if(clean[field]!==undefined&&clean[field]!==null&&(typeof clean[field]!=="string"||!/^\\d{4}-\\d{2}-\\d{2}$/.test(clean[field]))){const e=new Error(`Invalid ${field}.`);e.code="ASSET_VALIDATION_ERROR";throw e;}
   if(!Object.keys(clean).length){const e=new Error("No editable fields were supplied.");e.code="ASSET_VALIDATION_ERROR";throw e;}
   if(clean.assetTag!==undefined){
+    clean.assetTag=String(clean.assetTag).trim().toUpperCase();
+    if(!clean.assetTag || clean.assetTag.length>40){const e=new Error("Invalid asset tag.");e.code="ASSET_VALIDATION_ERROR";throw e;}
     const duplicate=(await scanType(TYPES.ASSET)).some(a=>a.assetId!==assetId&&String(a.assetTag||"").toUpperCase()===String(clean.assetTag).toUpperCase());
     if(duplicate){const e=new Error("An asset with this asset tag already exists.");e.code="ASSET_TAG_EXISTS";throw e;}
   }
