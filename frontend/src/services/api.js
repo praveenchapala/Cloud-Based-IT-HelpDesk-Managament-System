@@ -506,3 +506,14 @@ export const submitFeedbackFollowup = async (feedbackId, outcome, comment = "") 
   const response = await API.post(`/feedback/${encodeURIComponent(feedbackId)}/follow-up`, { outcome, comment });
   return response.data;
 };
+
+/* IT Asset Management APIs */
+export const getAssets = async (params = {}) => (await API.get("/assets", { params })).data;
+export const getAssetById = async (assetId) => (await API.get(`/assets/${encodeURIComponent(assetId)}`)).data;
+export const createAsset = async (payload) => (await API.post("/assets", payload)).data;
+export const updateAsset = async (assetId, payload) => (await API.patch(`/assets/${encodeURIComponent(assetId)}`, payload)).data;
+export const assignAsset = async (assetId, payload) => (await API.post(`/assets/${encodeURIComponent(assetId)}/assign`, payload)).data;
+export const returnAsset = async (assetId, payload = {}) => (await API.post(`/assets/${encodeURIComponent(assetId)}/return`, payload)).data;
+export const addAssetMaintenance = async (assetId, payload) => (await API.post(`/assets/${encodeURIComponent(assetId)}/maintenance`, payload)).data;
+export const getMyAssets = async () => (await API.get("/assets/my")).data;
+export const retireAsset = async (assetId, reason) => (await API.post(`/assets/${encodeURIComponent(assetId)}/retire`, { reason })).data;
