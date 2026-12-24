@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { ScanCommand, PutCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoDB, TABLE_NAME } from "../dynamodb.js";
 
-const TYPES = { ASSET:"ASSET", ASSIGNMENT:"ASSET_ASSIGNMENT", MAINTENANCE:"ASSET_MAINTENANCE", AUDIT:"ASSET_AUDIT" };
+const TYPES = { ASSET:"ASSET", TAG:"ASSET_TAG", ASSIGNMENT:"ASSET_ASSIGNMENT", MAINTENANCE:"ASSET_MAINTENANCE", AUDIT:"ASSET_AUDIT" };
 function numericId(seed, attempt=0) { return createHash("sha256").update(`${seed}:${attempt}`).digest().readUIntBE(0,6)+1; }
 async function insert(item,seed) {
   for(let attempt=0;attempt<100;attempt++){
@@ -45,7 +45,7 @@ export async function createAssetRecord(input,actor) {
   if(assets.some(a=>String(a.assetTag).toUpperCase()===assetTag)){const e=new Error("An asset with this asset tag already exists.");e.code="ASSET_TAG_EXISTS";throw e;}
   const assetId=randomUUID(),now=new Date().toISOString();
   const item={recordType:TYPES.ASSET,assetId,assetTag,name:input.name.trim(),category:input.category,manufacturer:input.manufacturer.trim(),model:input.model.trim(),serialNumber:input.serialNumber.trim(),purchaseDate:input.purchaseDate||null,warrantyExpiresAt:input.warrantyExpiresAt||null,location:input.location.trim(),notes:input.notes.trim(),status:"AVAILABLE",version:1,createdAt:now,updatedAt:now,createdBy:actor.id};
-  await insert(item,`asset:${assetId}`);await audit(assetId,"ASSET_CREATED",actor,{assetTag});return publicAsset(item);
+  const assetRecordId = numericId("asset:" + assetId);\n  const tagRecordId = numericId("asset-tag:" + assetTag);\n  try {\n    await dynamoDB.send(new TransactWriteCommand({TransactItems:[\n      {Put:{TableName:TABLE_NAME,Item:{...item,id:assetRecordId},ConditionExpression:"attribute_not_exists(id)"}},\n      {Put:{TableName:TABLE_NAME,Item:{id:tagRecordId,recordType:TYPES.TAG,assetTag,assetId,createdAt:now},ConditionExpression:"attribute_not_exists(id)"}}\n    ]}));\n  } catch (error) {\n    if (error.name === "TransactionCanceledException") {\n      const latestAssets = await scanType(TYPES.ASSET);\n      if (latestAssets.some(a => String(a.assetTag || "").toUpperCase() === assetTag)) {\n        const duplicate = new Error("An asset with this asset tag already exists.");\n        duplicate.code = "ASSET_TAG_EXISTS";\n        throw duplicate;\n      }\n    }\n    throw error;\n  }\n  await audit(assetId,"ASSET_CREATED",actor,{assetTag});return publicAsset(item);
 }
 export async function updateAssetRecord(assetId,changes,actor) {
   const [assets]=await Promise.all([scanType(TYPES.ASSET)]);const current=assets.find(a=>a.assetId===assetId);if(!current)return null;
