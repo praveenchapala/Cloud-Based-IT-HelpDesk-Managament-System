@@ -12,8 +12,9 @@ export default function AssetManagement({role}){
  const [search,setSearch]=useState(""),[status,setStatus]=useState("ALL"),[category,setCategory]=useState("ALL");
  const [showCreate,setShowCreate]=useState(false),[draft,setDraft]=useState(EMPTY),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false);
  const [userId,setUserId]=useState(""),[returnNotes,setReturnNotes]=useState(""),[maintenance,setMaintenance]=useState({type:"PREVENTIVE",description:"",status:"SCHEDULED"});
- const load=useCallback(async()=>{try{const r=isEmployee?await getMyAssets():await getAssets({search,status,category});setAssets(Array.isArray(r.data)?r.data:[]);}catch(e){setError(message(e));}finally{setLoading(false);}},[isEmployee,search,status,category]);
- useEffect(()=>{void load();},[load]);
+ const fetchAssets=useCallback(()=>isEmployee?getMyAssets():getAssets({search,status,category}),[isEmployee,search,status,category]);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetchAssets();setAssets(Array.isArray(r.data)?r.data:[]);}catch(e){setError(message(e));}finally{setLoading(false);}},[fetchAssets]);
+ useEffect(()=>{let active=true;fetchAssets().then(r=>{if(active){setAssets(Array.isArray(r.data)?r.data:[]);setLoading(false);}}).catch(e=>{if(active){setError(message(e));setLoading(false);}});return()=>{active=false;};},[fetchAssets]);
  const stats=useMemo(()=>({total:assets.length,assigned:assets.filter(a=>a.status==="ASSIGNED"||a.assignment).length,available:assets.filter(a=>a.status==="AVAILABLE").length,maintenance:assets.filter(a=>a.status==="UNDER_MAINTENANCE").length}),[assets]);
  async function details(asset){try{const r=await getAssetById(asset.assetId);setSelected(r.data);}catch(e){setError(message(e));}}
  async function action(fn,success){setBusy(true);setError("");setNotice("");try{await fn();setNotice(success);await load();return true;}catch(e){setError(message(e));return false;}finally{setBusy(false);}}
