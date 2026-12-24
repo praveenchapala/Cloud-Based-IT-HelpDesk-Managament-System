@@ -65,7 +65,7 @@ export async function assignAssetRecord(assetId,user,actor) {
   const now=new Date().toISOString(),assignmentId=randomUUID();
   const assignment=await insert({recordType:TYPES.ASSIGNMENT,assignmentId,assetId,userId:user.userId,userEmail:user.email,userName:user.name,assignedAt:now,assignedBy:actor.id,returnedAt:null,version:1},`asset-assignment:${assignmentId}`);
   const updated={...current,status:"ASSIGNED",version:Number(current.version||0)+1,updatedAt:now};
-  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :available",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version:current.version,":available":"AVAILABLE"}}));
+  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :available",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version,":available":"AVAILABLE"}}));
   await audit(assetId,"ASSET_ASSIGNED",actor,{assignmentId,userId:user.userId,userEmail:user.email});
   return {assignment:{assignmentId,userId:user.userId,userName:user.name,userEmail:user.email,assignedAt:now},asset:await getAsset(assetId)};
 }
@@ -96,6 +96,6 @@ export async function retireAssetRecord(assetId,actor,reason) {
   if(current.currentAssignment||current.status!=="AVAILABLE"){const e=new Error("Only available, unassigned assets can be retired.");e.code="ASSET_NOT_AVAILABLE";throw e;}
   const raw=(await scanType(TYPES.ASSET)).find(a=>a.assetId===assetId),now=new Date().toISOString();
   const updated={...raw,status:"RETIRED",retiredAt:now,retirementReason:reason.trim(),version:Number(raw.version||0)+1,updatedAt:now};
-  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :available",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version:raw.version,":available:"AVAILABLE"}}));
+  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :available",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":raw.version,":available":"AVAILABLE"}}));
   await audit(assetId,"ASSET_RETIRED",actor,{reason:reason.trim()});return getAsset(assetId);
 }
