@@ -79,9 +79,13 @@ export async function returnAssetRecord(assetId,actor,notes="") {
   const assignments=await scanType(TYPES.ASSIGNMENT),assignment=assignments.find(a=>a.assignmentId===current.currentAssignment.assignmentId);
   if(!assignment)return null;
   const now=new Date().toISOString();
-  await dynamoDB.send(new UpdateCommand({TableName:TABLE_NAME,Key:{id:assignment.id},UpdateExpression:"SET #returnedAt = :now, #returnedBy = :actor, #returnNotes = :notes, #version = #version + :one",ConditionExpression:"#recordType = :type AND #assetId = :assetId AND attribute_not_exists(#returnedAt)",ExpressionAttributeNames:{"#returnedAt":"returnedAt","#returnedBy":"returnedBy","#returnNotes":"returnNotes","#version":"version","#recordType":"recordType","#assetId":"assetId"},ExpressionAttributeValues:{":now":now,":actor":actor.id,":notes":notes,":one":1,":type":TYPES.ASSIGNMENT,":assetId":assetId}}));
-  const updated={...((await scanType(TYPES.ASSET)).find(a=>a.assetId===assetId)),status:"AVAILABLE",version:Number(current.version||0)+1,updatedAt:now};
-  await dynamoDB.send(new PutCommand({TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :assigned",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version,":assigned":"ASSIGNED"}}));
+  const assignmentUpdated={...assignment,returnedAt:now,returnedBy:actor.id,returnNotes:notes,version:Number(assignment.version||0)+1};
+  const rawAsset=(await scanType(TYPES.ASSET)).find(a=>a.assetId===assetId);
+  const updated={...rawAsset,status:"AVAILABLE",version:Number(current.version||0)+1,updatedAt:now};
+  await dynamoDB.send(new TransactWriteCommand({TransactItems:[
+    {Put:{TableName:TABLE_NAME,Item:assignmentUpdated,ConditionExpression:"#recordType = :type AND attribute_not_exists(#returnedAt)",ExpressionAttributeNames:{"#recordType":"recordType","#returnedAt":"returnedAt"},ExpressionAttributeValues:{":type":TYPES.ASSIGNMENT}}},
+    {Put:{TableName:TABLE_NAME,Item:updated,ConditionExpression:"#recordType = :type AND #version = :version AND #status = :assigned",ExpressionAttributeNames:{"#recordType":"recordType","#version":"version","#status":"status"},ExpressionAttributeValues:{":type":TYPES.ASSET,":version":current.version,":assigned":"ASSIGNED"}}}
+  ]}));
   await audit(assetId,"ASSET_RETURNED",actor,{assignmentId:assignment.assignmentId,notes});return getAsset(assetId);
 }
 export async function addMaintenanceRecord(assetId,input,actor) {
