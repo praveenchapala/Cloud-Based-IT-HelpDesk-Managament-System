@@ -53,6 +53,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -1536,10 +1537,21 @@ function DashboardPage({
                   <Bar
                     dataKey="count"
                     name="Tickets"
-                    fill="#4169e1"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={48}
-                  />
+                  >
+                    {priorityData.map((entry) => (
+                      <Cell
+                        key={entry.priority}
+                        fill={{
+                          Low: "#6686e9",
+                          Medium: "#e9b65e",
+                          High: "#e58b83",
+                          Critical: "#b94b55",
+                        }[entry.priority] || "#4169e1"}
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
