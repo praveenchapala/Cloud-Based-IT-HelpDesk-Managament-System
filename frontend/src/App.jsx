@@ -53,6 +53,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -1443,7 +1444,7 @@ function DashboardPage({
       <div className="section-heading">
         <div>
           <h2>Support overview</h2>
-          <p>Current ticket status across your organization.</p>
+          <p>{isEmployee ? "A snapshot of your submitted support requests." : isSupportEngineer ? "A snapshot of tickets assigned to your support queue." : "A snapshot of ticket activity across your organization."}</p>
         </div>
         <button
           className="button-secondary refresh-button"
@@ -1492,7 +1493,7 @@ function DashboardPage({
           <div className="panel-heading">
             <div>
               <h3>Tickets by priority</h3>
-              <p>Distribution of current support requests</p>
+              <p>{isEmployee ? "How your requests are prioritized" : isSupportEngineer ? "Priority mix across your assigned queue" : "Priority mix across the service desk"}</p>
             </div>
             <span className="panel-icon">
               <TrendingUp size={18} />
@@ -1536,10 +1537,21 @@ function DashboardPage({
                   <Bar
                     dataKey="count"
                     name="Tickets"
-                    fill="#4169e1"
                     radius={[6, 6, 0, 0]}
                     maxBarSize={48}
-                  />
+                  >
+                    {priorityData.map((entry) => (
+                      <Cell
+                        key={entry.priority}
+                        fill={{
+                          Low: "#6686e9",
+                          Medium: "#e9b65e",
+                          High: "#e58b83",
+                          Critical: "#b94b55",
+                        }[entry.priority] || "#4169e1"}
+                      />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1549,6 +1561,7 @@ function DashboardPage({
             <span><i className="legend-dot high" /> High priority</span>
             <span><i className="legend-dot medium" /> Medium priority</span>
             <span><i className="legend-dot low" /> Low priority</span>
+            <span><i className="legend-dot critical" /> Critical priority</span>
           </div>
         </div>
 
@@ -1647,17 +1660,34 @@ function DashboardPage({
 }
 
 function StatCard({ label, value, icon, tone, note, onClick }) {
-  return (
-    <button type="button" className="stat-card stat-card-button" onClick={onClick} aria-label={`View ${label.toLowerCase()}`}>
+  const content = (
+    <>
       <div className={`stat-icon ${tone}`}>{icon}</div>
       <div className="stat-card-content">
         <span className="stat-label">{label}</span>
         <strong className="stat-value">{value}</strong>
         <span className="stat-note">{note}</span>
       </div>
-      <div className="stat-trend">
-        <ArrowDownRight size={15} />
-      </div>
+      {onClick && (
+        <div className="stat-trend" aria-hidden="true">
+          <ArrowDownRight size={15} />
+        </div>
+      )}
+    </>
+  );
+
+  if (!onClick) {
+    return <div className="stat-card stat-card-static">{content}</div>;
+  }
+
+  return (
+    <button
+      type="button"
+      className="stat-card stat-card-button"
+      onClick={onClick}
+      aria-label={`View ${label.toLowerCase()}`}
+    >
+      {content}
     </button>
   );
 }
